@@ -1,9 +1,11 @@
-#include <algorithm>
+#include <acul/algorithm.hpp>
+#include <acul/limits.hpp>
+#include <acul/math.hpp>
+#include <acul/utility.hpp>
+#include <amal/bezier.hpp>
 #include <auik/auik.hpp>
 #include <auik/detail/vertex_draw/lines.hpp>
 #include <auik/ext/guizmo/curve.hpp>
-#include <limits>
-#include "amal/bezier.hpp"
 
 namespace auik::guizmo
 {
@@ -56,9 +58,9 @@ namespace auik::guizmo
         {
             if (required <= current) return current;
             const u32 headroom = required / 2u;
-            const u32 target = required <= std::numeric_limits<u32>::max() - headroom ? required + headroom : required;
+            const u32 target = required <= acul::numeric_limits<u32>::max() - headroom ? required + headroom : required;
             u32 bucket = amal::max(current, minimum);
-            while (bucket < target && bucket <= std::numeric_limits<u32>::max() / 2u) bucket *= 2u;
+            while (bucket < target && bucket <= acul::numeric_limits<u32>::max() / 2u) bucket *= 2u;
             return amal::max(bucket, required);
         }
 
@@ -131,7 +133,7 @@ namespace auik::guizmo
                 if (amal::abs(delta) <= 1e-6f) return start >= axis_min && start <= axis_max;
                 f32 first = (axis_min - start) / delta;
                 f32 second = (axis_max - start) / delta;
-                if (first > second) std::swap(first, second);
+                if (first > second) acul::swap(first, second);
                 enter = amal::max(enter, first);
                 exit = amal::min(exit, second);
                 return enter <= exit;
@@ -173,7 +175,7 @@ namespace auik::guizmo
     Curve::Curve(u32 id, const amal::bezier_curve2 &curve, const amal::vec2 &inline_size, WidgetFlags widget_flags,
                  u32 style_tag, u32 line_style_tag)
         : Widget(id, widget_flags, EventFlagBits::none, {{0.0f, 0.0f}, inline_size}, style_tag),
-          _curve(std::move(curve)),
+          _curve(acul::move(curve)),
           _style{Theme::STYLE_ID_INVALID, style_tag},
           _line_style{Theme::STYLE_ID_INVALID, line_style_tag}
     {
@@ -190,7 +192,7 @@ namespace auik::guizmo
 
     void Curve::set_curve(const amal::bezier_curve2 &curve)
     {
-        _curve = std::move(curve);
+        _curve = acul::move(curve);
         invalidate_curve();
     }
 
@@ -214,7 +216,7 @@ namespace auik::guizmo
             amal::bezier_curve2 value;
             if (!read_model_binding_value(*_model_binding, value)) return;
             _syncing_model = true;
-            set_curve(std::move(value));
+            set_curve(acul::move(value));
             _syncing_model = false;
         };
         attach_model_binding(*_model_binding);
@@ -222,7 +224,7 @@ namespace auik::guizmo
         if (read_model_binding_value(*_model_binding, value))
         {
             _syncing_model = true;
-            set_curve(std::move(value));
+            set_curve(acul::move(value));
             _syncing_model = false;
         }
     }
@@ -244,7 +246,7 @@ namespace auik::guizmo
 
     void Curve::set_flatten_tolerance(f32 tolerance)
     {
-        const f32 value = std::isfinite(tolerance) ? amal::max(tolerance, 0.05f) : 0.5f;
+        const f32 value = acul::math::isfinite(tolerance) ? amal::max(tolerance, 0.05f) : 0.5f;
         if (_flatten_tolerance == value) return;
         _flatten_tolerance = value;
         invalidate_geometry();
@@ -439,7 +441,7 @@ namespace auik::guizmo
     ControlCurve::ControlCurve(u32 id, const amal::bezier_curve2 &curve, const amal::vec2 &inline_size,
                                WidgetFlags widget_flags, u32 style_tag, u32 line_style_tag, u32 control_line_style_tag,
                                u32 point_style_tag, u32 handle_style_tag)
-        : Curve(id, std::move(curve), inline_size, widget_flags, style_tag, line_style_tag),
+        : Curve(id, acul::move(curve), inline_size, widget_flags, style_tag, line_style_tag),
           _control_line_style{Theme::STYLE_ID_INVALID, control_line_style_tag},
           _point_style{Theme::STYLE_ID_INVALID, point_style_tag},
           _handle_style{Theme::STYLE_ID_INVALID, handle_style_tag}
@@ -570,8 +572,9 @@ namespace auik::guizmo
             if (amal::distance(point.position, point.handle_out) > 1e-5f)
             {
                 amal::vec2 display_handle{};
-                if (add_control_visual(handle_out, knot, point_index, ControlKind::handle_out, AUIK_TAG_GUIZMO_HANDLE_OUT,
-                                       _handle_style, _handle_hover_style, _handle_active_style, display_handle))
+                if (add_control_visual(handle_out, knot, point_index, ControlKind::handle_out,
+                                       AUIK_TAG_GUIZMO_HANDLE_OUT, _handle_style, _handle_hover_style,
+                                       _handle_active_style, display_handle))
                     append_segment(_curve_vertices, _curve_indices, display_knots[point_index], display_handle,
                                    line_style.height(), line_z, line_style.background_color(), clip_id());
             }
@@ -591,7 +594,7 @@ namespace auik::guizmo
 
     bool ControlCurve::is_point_selected(size_t point_index) const
     {
-        return std::binary_search(_selected_points.begin(), _selected_points.end(), point_index);
+        return acul::binary_search(_selected_points.begin(), _selected_points.end(), point_index);
     }
 
     void ControlCurve::select_point(size_t point_index, bool additive)
@@ -605,7 +608,7 @@ namespace auik::guizmo
             invalidate_controls();
             return;
         }
-        auto it = std::lower_bound(_selected_points.begin(), _selected_points.end(), point_index);
+        auto it = acul::lower_bound(_selected_points.begin(), _selected_points.end(), point_index);
         if (it != _selected_points.end() && *it == point_index) return;
         _selected_points.insert(it, point_index);
         invalidate_controls();
@@ -613,7 +616,7 @@ namespace auik::guizmo
 
     void ControlCurve::deselect_point(size_t point_index)
     {
-        auto it = std::lower_bound(_selected_points.begin(), _selected_points.end(), point_index);
+        auto it = acul::lower_bound(_selected_points.begin(), _selected_points.end(), point_index);
         if (it == _selected_points.end() || *it != point_index) return;
         _selected_points.erase(it);
         invalidate_controls();
@@ -625,11 +628,11 @@ namespace auik::guizmo
         selected.reserve(point_indices.size());
         for (size_t point_index : point_indices)
             if (point_index < _curve.points.size()) selected.push_back(point_index);
-        std::sort(selected.begin(), selected.end());
-        auto last = std::unique(selected.begin(), selected.end());
+        acul::sort(selected.begin(), selected.end());
+        auto last = acul::unique(selected.begin(), selected.end());
         selected.erase(last, selected.end());
         if (_selected_points == selected) return;
-        _selected_points = std::move(selected);
+        _selected_points = acul::move(selected);
         invalidate_controls();
     }
 
@@ -642,8 +645,8 @@ namespace auik::guizmo
 
     void ControlCurve::set_clamp(const amal::vec2 &minimum, const amal::vec2 &maximum)
     {
-        if (!std::isfinite(minimum.x) || !std::isfinite(minimum.y) || !std::isfinite(maximum.x) ||
-            !std::isfinite(maximum.y))
+        if (!acul::math::isfinite(minimum.x) || !acul::math::isfinite(minimum.y) || !acul::math::isfinite(maximum.x) ||
+            !acul::math::isfinite(maximum.y))
         {
             clear_clamp();
             return;
@@ -712,7 +715,7 @@ namespace auik::guizmo
         if (is_read_only() || _curve.segment_count() == 0u) return false;
         size_t closest_segment = 0u;
         f32 closest_t = 0.0f;
-        f32 closest_distance = std::numeric_limits<f32>::max();
+        f32 closest_distance = acul::numeric_limits<f32>::max();
         for (size_t segment_index = 0u; segment_index < _curve.segment_count(); ++segment_index)
         {
             const auto segment = amal::curve_segment(_curve, segment_index);

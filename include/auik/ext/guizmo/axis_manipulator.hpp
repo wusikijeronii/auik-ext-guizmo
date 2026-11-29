@@ -1,5 +1,7 @@
 #pragma once
 
+#include <acul/array.hpp>
+#include <acul/optional.hpp>
 #include "manipulator.hpp"
 
 namespace auik::guizmo
@@ -68,17 +70,17 @@ namespace auik::guizmo
             f32 reach = 0.f, hover_reach = 0.f;
             f32 shaft_width = 0.f, hover_shaft_width = 0.f;
             amal::vec2 arrow_size{}, hover_arrow_size{};
-            std::array<PlaneAppearance, 3> planes{};
+            acul::array<PlaneAppearance, 3> planes{};
             PlaneAppearance locked_plane{};
-            std::array<Palette, 3> axes{};
+            acul::array<Palette, 3> axes{};
             u32 locked_alpha = 0xff000000u;
             u32 dimmed_alpha = 255u, hover_dimmed_alpha = 255u;
             f32 guide_width = 0.f, drag_pivot_diameter = 0.f;
-            std::array<u32, 3> guide_colors{};
+            acul::array<u32, 3> guide_colors{};
             f32 rotation_radius = 0.f, rotation_width = 0.f, hover_rotation_width = 0.f;
             f32 view_ring_gap = 0.f, view_ring_width = 0.f, view_ring_outline_width = 0.f;
             u32 view_ring_outline_color = 0u;
-            std::array<u32, 3> rotation_sector_colors{};
+            acul::array<u32, 3> rotation_sector_colors{};
             u32 view_sector_color = 0u;
             Palette view_ring{};
             f32 scale_size = 0.f, hover_scale_size = 0.f;
@@ -93,7 +95,7 @@ namespace auik::guizmo
         struct Frame
         {
             Operation operation = Operation::move;
-            std::array<amal::vec2, 3> axes{}; // projected world axes in logical pixels
+            acul::array<amal::vec2, 3> axes{}; // projected world axes in logical pixels
             u32 available = 7u;
             u32 enabled = 7u;
             u32 reversed_handles = 0u;
@@ -129,8 +131,8 @@ namespace auik::guizmo
             AxisManipulatorOptions options;
         };
         ManipulatorCreateFlags _create_flags;
-        std::optional<Projection> _projection;
-        std::optional<Appearance> _appearance;
+        acul::optional<Projection> _projection;
+        acul::optional<Appearance> _appearance;
         Frame _frame, _drag_frame;
         Appearance read_appearance() const;
         bool project_frame(const Projection &projection, bool visual_changed = false);
@@ -140,7 +142,7 @@ namespace auik::guizmo
         bool _dragging = false;
         f32 _rotation_input = 0.f, _rotation_angle = 0.f;
         f32 _rotation_start = 0.f, _rotation_sweep = 0.f;
-        static std::array<amal::vec2, 2> rotation_axes(const Frame &frame, u32 handle);
+        static acul::array<amal::vec2, 2> rotation_axes(const Frame &frame, u32 handle);
         void place(const amal::vec2 &pivot, const Frame &frame, bool visual_changed);
         struct Geometry
         {

@@ -1,10 +1,15 @@
+#include <acul/array.hpp>
+#include <acul/bit.hpp>
+#include <acul/iterator.hpp>
+#include <acul/algorithm.hpp>
+#include <acul/math.hpp>
+#include <acul/utility.hpp>
 #include <amal/geometric.hpp>
 #include <amal/trigonometric.hpp>
 #include <auik/auik.hpp>
 #include <auik/detail/vertex_draw/lines.hpp>
 #include <auik/ext/guizmo/axis_manipulator.hpp>
 #include <auik/ext/guizmo/widget_tags.hpp>
-#include <bit>
 
 namespace auik::guizmo
 {
@@ -127,7 +132,7 @@ namespace auik::guizmo
         auto clip = matrix * amal::vec4(pivot, 1.f);
         auto half = viewport.size * 0.5f;
         auto center = viewport.offset + half;
-        auto w = std::max(std::abs(clip.w), 1e-6f);
+        auto w = acul::max(acul::math::abs(clip.w), 1e-6f);
         amal::vec2 ndc{clip.x / w, clip.y / w};
         auto point = center + ndc * half;
         Frame frame{};
@@ -153,13 +158,13 @@ namespace auik::guizmo
         if (inset.x <= 0.f || inset.y <= 0.f) return false;
         auto edge_center = bounds.offset + bounds.size * 0.5f;
         auto direction = point - edge_center;
-        if (clip.w <= 0 || std::abs(direction.x) > inset.x || std::abs(direction.y) > inset.y)
+        if (clip.w <= 0 || acul::math::abs(direction.x) > inset.x || acul::math::abs(direction.y) > inset.y)
         {
             if (!(_create_flags & ManipulatorCreateFlagBits::out_of_bounds_marker)) return false;
             if (amal::length(direction) < 0.01f) direction = {0.f, -1.f};
             frame.edge_direction = amal::normalize(direction);
             point =
-                edge_center + direction / std::max(std::abs(direction.x) / inset.x, std::abs(direction.y) / inset.y);
+                edge_center + direction / acul::max(acul::math::abs(direction.x) / inset.x, acul::math::abs(direction.y) / inset.y);
         }
         else if (_dragging && rotating)
         {
@@ -173,12 +178,12 @@ namespace auik::guizmo
         {
             // A rotation ring needs the two projected basis vectors in its plane.
             u32 projected_axes = frame.available;
-            if (rotating) projected_axes = std::has_single_bit(projected_axes) ? 7u ^ projected_axes : 7u;
+            if (rotating) projected_axes = acul::has_single_bit(projected_axes) ? 7u ^ projected_axes : 7u;
             const bool need_vertical = rotating || projected_axes != 7u;
             f32 xx = 0.f, xy = 0.f, yy = 0.f;
             for (u32 remaining = projected_axes; remaining; remaining &= remaining - 1u)
             {
-                const auto i = std::countr_zero(remaining);
+                const auto i = acul::countr_zero(remaining);
                 const auto column = matrix[i];
                 const auto axis = (amal::vec2{column.x, column.y} - ndc * column.w) * half / w;
                 frame.axes[i] = axis;
@@ -187,11 +192,11 @@ namespace auik::guizmo
                 if (rotating) xy += axis.x * axis.y;
             }
             // The largest projected radius fits inside the view ring even away from the center.
-            const f32 norm_squared = rotating ? (xx + yy + std::hypot(xx - yy, 2.f * xy)) * 0.5f : std::max(xx, yy);
+            const f32 norm_squared = rotating ? (xx + yy + acul::math::hypot(xx - yy, 2.f * xy)) * 0.5f : acul::max(xx, yy);
             _world_radius = reach / amal::max(amal::sqrt(norm_squared), 1e-6f);
             for (u32 remaining = projected_axes; remaining; remaining &= remaining - 1u)
             {
-                auto &axis = frame.axes[std::countr_zero(remaining)];
+                auto &axis = frame.axes[acul::countr_zero(remaining)];
                 axis *= _world_radius;
                 // Keep subpixel noise from invalidating the vertex stream during translation.
                 axis.x = amal::round(axis.x * 64.f) / 64.f;
@@ -241,14 +246,14 @@ namespace auik::guizmo
         return hit;
     }
 
-    std::array<amal::vec2, 2> AxisManipulator::rotation_axes(const Frame &frame, u32 handle)
+    acul::array<amal::vec2, 2> AxisManipulator::rotation_axes(const Frame &frame, u32 handle)
     {
         if (handle == view_ring_handle)
         {
             const f32 radius = frame.appearance.rotation_radius + frame.appearance.view_ring_gap;
             return {amal::vec2{radius, 0.f}, amal::vec2{0.f, radius}};
         }
-        const u32 axis = std::countr_zero(handle);
+        const u32 axis = acul::countr_zero(handle);
         return {frame.axes[(axis + 1) % 3], frame.axes[(axis + 2) % 3]};
     }
 
@@ -269,7 +274,7 @@ namespace auik::guizmo
         }
         result = {};
         auto axes = _drag_frame.axes;
-        u32 axis = std::countr_zero(_drag_mask);
+        u32 axis = acul::countr_zero(_drag_mask);
         if (_drag_frame.operation == Operation::move)
         {
             // Least-squares inverse of the allowed projected axes. One-dimensional
@@ -296,7 +301,7 @@ namespace auik::guizmo
         {
             result = amal::vec3{1.f};
             auto direction = _start - _center;
-            if (std::has_single_bit(_drag_mask))
+            if (acul::has_single_bit(_drag_mask))
                 direction = (_drag_frame.reversed_handles & (1u << axis)) ? -axes[axis] : axes[axis];
             if (amal::length(direction) < 6.f) direction = {1.f, -1.f};
             f32 factor = 1.f + amal::dot(movement, amal::normalize(direction)) / _drag_frame.appearance.reach;
@@ -319,7 +324,7 @@ namespace auik::guizmo
                 if (amal::length(end) >= 2.f)
                 {
                     const f32 input = angle_at(end) - _rotation_start;
-                    _rotation_angle += std::remainder(input - _rotation_input, turn);
+                    _rotation_angle += acul::math::remainder(input - _rotation_input, turn);
                     _rotation_input = input;
                 }
             }
@@ -357,7 +362,7 @@ namespace auik::guizmo
     {
         _drag_mask = 0;
         _drag_handle = 0;
-        const bool was_dragging = std::exchange(_dragging, false);
+        const bool was_dragging = acul::exchange(_dragging, false);
         const bool restore_rotation = _frame.rotation_handle && _projection;
         if (_frame.guides || _frame.rotation_handle)
         {
@@ -368,7 +373,7 @@ namespace auik::guizmo
             build_geometry(_hit_geometry);
             _hover_geometry_mask = 0u;
         }
-        if (std::exchange(_hover, 0u) || was_dragging)
+        if (acul::exchange(_hover, 0u) || was_dragging)
         {
             if (auik::detail::get_context().dirty_flags & DirtyFlagBits::destroying) return;
             if (restore_rotation) project_frame(*_projection, true);
@@ -413,9 +418,9 @@ namespace auik::guizmo
             const amal::vec2 corners[] = {tip, -tip + perpendicular(dir) * half.x, -tip - perpendicular(dir) * half.x};
             const f32 rounding = amal::clamp(appearance.edge_rounding, 0.f, amal::min(half.x, half.y) * 0.5f);
             constexpr size_t arc_steps = 4;
-            std::array<amal::vec2, 3 * (arc_steps + 1)> contour{};
+            acul::array<amal::vec2, 3 * (arc_steps + 1)> contour{};
             size_t count = 0;
-            for (size_t i = 0; i < std::size(corners); ++i)
+            for (size_t i = 0; i < acul::size(corners); ++i)
             {
                 const auto corner = corners[i];
                 if (rounding == 0.f)
@@ -485,7 +490,7 @@ namespace auik::guizmo
             };
             for (u32 remaining = _frame.available; remaining; remaining &= remaining - 1u)
             {
-                const u32 axis = std::countr_zero(remaining), bit = 1u << axis;
+                const u32 axis = acul::countr_zero(remaining), bit = 1u << axis;
                 if (_frame.rotation_handle && _frame.rotation_handle != bit) continue;
                 auto color = appearance.axes[axis];
                 if (!(_frame.enabled & bit))
@@ -499,7 +504,7 @@ namespace auik::guizmo
                                                                          : appearance.rotation_width;
                 // view_direction points from the camera to the pivot. Keep the arc facing the camera.
                 ring(bit, color, appearance.rotation_sector_colors[axis], width,
-                     full ? 0.f : std::atan2(b, a) + pi * 0.5f, full ? turn : pi);
+                     full ? 0.f : acul::math::atan2(b, a) + pi * 0.5f, full ? turn : pi);
             }
             if (_frame.rotation_handle == view_ring_handle && has_view_ring())
                 ring(view_ring_handle, appearance.view_ring, appearance.view_sector_color, 0.f, 0.f, turn);
@@ -583,7 +588,7 @@ namespace auik::guizmo
                 for (int step = 0; step <= arc_steps; ++step)
                 {
                     const f32 angle = (corner + f32(step) / arc_steps) * 1.570796327f;
-                    const auto uv = corners[corner] + amal::vec2{std::cos(angle), std::sin(angle)} * corner_radius;
+                    const auto uv = corners[corner] + amal::vec2{acul::math::cos(angle), acul::math::sin(angle)} * corner_radius;
                     const auto point = u * uv.x + v * uv.y;
                     geometry.faces.push_back({center, previous, point, plane_style.fill, plane});
                     line(previous, point, size.border_width, plane_style.border, plane);
@@ -629,7 +634,7 @@ namespace auik::guizmo
         {
             const auto &appearance = _frame.appearance;
             const f32 radius = appearance.rotation_radius + appearance.view_ring_gap;
-            const f32 distance = std::abs(amal::length(p) - radius);
+            const f32 distance = acul::math::abs(amal::length(p) - radius);
             if (distance < best)
             {
                 best = distance;
@@ -691,7 +696,7 @@ namespace auik::guizmo
         const bool dim_peers = (mask & (7u | view_ring_handle)) != 0u && mask != 7u;
         const u32 dimmed_alpha = _dragging ? appearance.dimmed_alpha : appearance.hover_dimmed_alpha;
         const auto tint = [&](Palette color, u32 handle) {
-            const bool axis_selected = std::has_single_bit(handle) && (mask & handle) != 0u;
+            const bool axis_selected = acul::has_single_bit(handle) && (mask & handle) != 0u;
             const bool handle_selected = handle != 0u && handle == active_handle && (handle & mask) != 0u;
             if (!axis_selected && !handle_selected)
             {
@@ -709,7 +714,7 @@ namespace auik::guizmo
         {
             const auto color = tint(face.color, face.handle);
             const amal::vec2 points[] = {face.a, face.b, face.c};
-            for (u32 i = 0; i < std::size(points); ++i)
+            for (u32 i = 0; i < acul::size(points); ++i)
             {
                 const u32 vertex_color = face.fringe_mask & (1u << i) ? color & 0x00ffffffu : color;
                 _indices.push_back(static_cast<u32>(_vertices.size()));
@@ -751,9 +756,9 @@ namespace auik::guizmo
         }
         if (show_drag_pivot)
         {
-            const u32 color = std::has_single_bit(_drag_handle)
-                                  ? appearance.axes[std::countr_zero(_drag_handle)].active
-                                  : appearance.planes[std::countr_zero(7u ^ _drag_handle)].fill.active;
+            const u32 color = acul::has_single_bit(_drag_handle)
+                                  ? appearance.axes[acul::countr_zero(_drag_handle)].active
+                                  : appearance.planes[acul::countr_zero(7u ^ _drag_handle)].fill.active;
             append_disk({}, appearance.drag_pivot_diameter * 0.5f, color);
         }
     }

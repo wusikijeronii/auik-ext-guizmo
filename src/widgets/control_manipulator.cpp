@@ -1,9 +1,10 @@
+#include <acul/bit.hpp>
+#include <acul/optional.hpp>
 #include <amal/geometric.hpp>
 #include <auik/auik.hpp>
 #include <auik/detail/vertex_draw/lines.hpp>
 #include <auik/ext/guizmo/control_manipulator.hpp>
 #include <auik/ext/guizmo/widget_tags.hpp>
-#include <bit>
 
 namespace auik::guizmo
 {
@@ -34,7 +35,7 @@ namespace auik::guizmo
     bool ControlManipulator::project(const amal::mat4 &matrix, const amal::vec3 &point, const amal::rect &viewport,
                                      const amal::rect &bounds, const ControlManipulatorOptions &options)
     {
-        if (!std::has_single_bit(_axis_mask) || viewport.size.x <= 0.f || viewport.size.y <= 0.f) return false;
+        if (!acul::has_single_bit(_axis_mask) || viewport.size.x <= 0.f || viewport.size.y <= 0.f) return false;
         if (_diameter <= 0.f) update_style();
         if (_diameter <= 0.f) return false;
         const auto clip = matrix * amal::vec4(point, 1.f);
@@ -46,9 +47,9 @@ namespace auik::guizmo
         const f32 radius = _diameter * 0.5f;
         if (relative.x < radius || relative.y < radius ||
             relative.x > bounds.size.x - radius || relative.y > bounds.size.y - radius) return false;
-        const auto &column = matrix[std::countr_zero(_axis_mask)];
+        const auto &column = matrix[acul::countr_zero(_axis_mask)];
         _projected_axis = (amal::vec2{column.x, column.y} - ndc * column.w) * half / clip.w;
-        std::optional<amal::vec2> anchor;
+        acul::optional<amal::vec2> anchor;
         if (options.line_anchor)
         {
             auto target = matrix * amal::vec4(*options.line_anchor, 1.f);

@@ -1,12 +1,11 @@
 #pragma once
 
+#include <acul/type_traits.hpp>
 #include <acul/enum.hpp>
 #include <amal/matrix.hpp>
-#include <array>
 #include <auik-ext-guizmo/symbol_export.h>
 #include <auik/pipelines.hpp>
 #include <auik/widgets/widget.hpp>
-#include <optional>
 
 namespace auik::guizmo
 {
@@ -22,7 +21,7 @@ namespace auik::guizmo
             out_of_bounds_marker = 1u << 4,
             all_axes = axis_x | axis_y | axis_z
         };
-        using flag_bitmask = std::true_type;
+        using flag_bitmask = acul::true_type;
     };
     using ManipulatorCreateFlags = acul::flags<ManipulatorCreateFlagBits>;
 

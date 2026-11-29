@@ -1,5 +1,6 @@
 #pragma once
 
+#include <acul/type_traits.hpp>
 #include <auik-ext-guizmo/symbol_export.h>
 #include <auik/ext/guizmo/curve.hpp>
 #include <auik/ext/guizmo/grid.hpp>
@@ -17,7 +18,7 @@ namespace auik::guizmo
             none = 0x0,
             rubber_band = 0x1
         };
-        using flag_bitmask = std::true_type;
+        using flag_bitmask = acul::true_type;
     };
 
     using CurveCanvasFlags = acul::flags<CurveCanvasFlagBits>;

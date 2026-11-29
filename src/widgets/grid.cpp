@@ -1,3 +1,4 @@
+#include <acul/math.hpp>
 #include <acul/string/utils.hpp>
 #include <auik/auik.hpp>
 #include <auik/ext/guizmo/grid.hpp>
@@ -41,7 +42,7 @@ namespace auik::guizmo
     {
         f32 sanitize_spacing(f32 value, f32 fallback)
         {
-            if (!std::isfinite(value)) return fallback;
+            if (!acul::math::isfinite(value)) return fallback;
             return amal::max(amal::abs(value), 1e-4f);
         }
 
@@ -181,8 +182,8 @@ namespace auik::guizmo
         amal::rect value = view;
         value.size.x = sanitize_spacing(value.size.x, 1.0f);
         value.size.y = sanitize_spacing(value.size.y, 1.0f);
-        if (!std::isfinite(value.offset.x)) value.offset.x = 0.0f;
-        if (!std::isfinite(value.offset.y)) value.offset.y = 0.0f;
+        if (!acul::math::isfinite(value.offset.x)) value.offset.x = 0.0f;
+        if (!acul::math::isfinite(value.offset.y)) value.offset.y = 0.0f;
         if (_view.offset == value.offset && _view.size == value.size) return;
         _view = value;
         invalidate_geometry();
@@ -216,7 +217,7 @@ namespace auik::guizmo
     void Grid::set_scale(const amal::vec2 &scale)
     {
         const auto sanitize = [&](f32 value) {
-            if (!std::isfinite(value)) return 1.0f;
+            if (!acul::math::isfinite(value)) return 1.0f;
             return amal::clamp(value, _min_scale, _max_scale);
         };
         const amal::vec2 value{sanitize(scale.x), sanitize(scale.y)};
@@ -228,8 +229,8 @@ namespace auik::guizmo
 
     void Grid::set_scale_limits(f32 min_scale, f32 max_scale)
     {
-        if (!std::isfinite(min_scale)) min_scale = 0.05f;
-        if (!std::isfinite(max_scale)) max_scale = 100.0f;
+        if (!acul::math::isfinite(min_scale)) min_scale = 0.05f;
+        if (!acul::math::isfinite(max_scale)) max_scale = 100.0f;
         min_scale = amal::max(min_scale, 1e-4f);
         max_scale = amal::max(max_scale, min_scale);
         if (_min_scale == min_scale && _max_scale == max_scale) return;

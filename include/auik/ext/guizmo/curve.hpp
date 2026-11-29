@@ -1,5 +1,6 @@
 #pragma once
 
+#include <acul/utility.hpp>
 #include <acul/vector.hpp>
 #include <amal/bezier.hpp>
 #include <auik-ext-guizmo/symbol_export.h>
@@ -166,12 +167,12 @@ namespace auik::guizmo
     inline Curve *make_curve(u32 id, const amal::bezier_curve2 &curve = {},
                              const amal::vec2 &inline_size = AUIK_SIZE_INHERIT)
     {
-        return acul::alloc<Curve>(id, std::move(curve), inline_size);
+        return acul::alloc<Curve>(id, acul::move(curve), inline_size);
     }
 
     inline ControlCurve *make_control_curve(u32 id, const amal::bezier_curve2 &curve = {},
                                             const amal::vec2 &inline_size = AUIK_SIZE_INHERIT)
     {
-        return acul::alloc<ControlCurve>(id, std::move(curve), inline_size);
+        return acul::alloc<ControlCurve>(id, acul::move(curve), inline_size);
     }
 } // namespace auik::guizmo
