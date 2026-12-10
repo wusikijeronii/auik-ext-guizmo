@@ -1,6 +1,6 @@
 # Auik Guizmo Extension
 
-An extension that provides interactive editing widgets for the [Auik](https://repos.wusikijeronii.me/app3d/auik) UI library.
+An extension that provides interactive editing widgets for the [Auik](https://repos.wusikijeronii.me/auik) UI library.
 
 ## Widgets
 
@@ -35,8 +35,8 @@ Auik is distributed as a CMake project and is intended to be integrated as a sub
 
 ### Bundled submodules
 The following dependencies are included as git submodules and must be checked out when cloning:
-- [acbt](https://repos.wusikijeronii.me/app3d/acbt)
-- [auik](https://repos.wusikijeronii.me/app3d/auik)
+- [acbt](https://repos.wusikijeronii.me/acbt)
+- [auik](https://repos.wusikijeronii.me/auik)
 
 ## License
 This project is licensed under the  [MIT License](LICENSE).
