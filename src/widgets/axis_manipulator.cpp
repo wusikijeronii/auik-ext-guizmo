@@ -1,8 +1,7 @@
+#include <acul/algorithm.hpp>
 #include <acul/array.hpp>
 #include <acul/bit.hpp>
 #include <acul/iterator.hpp>
-#include <acul/algorithm.hpp>
-#include <acul/math.hpp>
 #include <acul/utility.hpp>
 #include <amal/geometric.hpp>
 #include <amal/trigonometric.hpp>
@@ -18,8 +17,7 @@ namespace auik::guizmo
 
     static inline amal::vec2 perpendicular(amal::vec2 p) { return {-p.y, p.x}; }
 
-    AxisManipulator::AxisManipulator(u32 id, ManipulatorCreateFlags flags)
-        : ManipulatorWidget(id), _create_flags(flags)
+    AxisManipulator::AxisManipulator(u32 id, ManipulatorCreateFlags flags) : ManipulatorWidget(id), _create_flags(flags)
     {
     }
 
@@ -119,7 +117,7 @@ namespace auik::guizmo
     }
 
     bool AxisManipulator::project(const amal::mat4 &matrix, const amal::vec3 &pivot, const amal::rect &viewport,
-                              const amal::rect &bounds, const AxisManipulatorOptions &options)
+                                  const amal::rect &bounds, const AxisManipulatorOptions &options)
     {
         _projection = Projection{matrix, pivot, viewport, bounds, options};
         return project_frame(*_projection);
@@ -132,7 +130,7 @@ namespace auik::guizmo
         auto clip = matrix * amal::vec4(pivot, 1.f);
         auto half = viewport.size * 0.5f;
         auto center = viewport.offset + half;
-        auto w = acul::max(acul::math::abs(clip.w), 1e-6f);
+        auto w = amal::max(amal::abs(clip.w), 1e-6f);
         amal::vec2 ndc{clip.x / w, clip.y / w};
         auto point = center + ndc * half;
         Frame frame{};
@@ -158,13 +156,13 @@ namespace auik::guizmo
         if (inset.x <= 0.f || inset.y <= 0.f) return false;
         auto edge_center = bounds.offset + bounds.size * 0.5f;
         auto direction = point - edge_center;
-        if (clip.w <= 0 || acul::math::abs(direction.x) > inset.x || acul::math::abs(direction.y) > inset.y)
+        if (clip.w <= 0 || amal::abs(direction.x) > inset.x || amal::abs(direction.y) > inset.y)
         {
             if (!(_create_flags & ManipulatorCreateFlagBits::out_of_bounds_marker)) return false;
             if (amal::length(direction) < 0.01f) direction = {0.f, -1.f};
             frame.edge_direction = amal::normalize(direction);
             point =
-                edge_center + direction / acul::max(acul::math::abs(direction.x) / inset.x, acul::math::abs(direction.y) / inset.y);
+                edge_center + direction / amal::max(amal::abs(direction.x) / inset.x, amal::abs(direction.y) / inset.y);
         }
         else if (_dragging && rotating)
         {
@@ -192,7 +190,7 @@ namespace auik::guizmo
                 if (rotating) xy += axis.x * axis.y;
             }
             // The largest projected radius fits inside the view ring even away from the center.
-            const f32 norm_squared = rotating ? (xx + yy + acul::math::hypot(xx - yy, 2.f * xy)) * 0.5f : acul::max(xx, yy);
+            const f32 norm_squared = rotating ? (xx + yy + amal::hypot(xx - yy, 2.f * xy)) * 0.5f : amal::max(xx, yy);
             _world_radius = reach / amal::max(amal::sqrt(norm_squared), 1e-6f);
             for (u32 remaining = projected_axes; remaining; remaining &= remaining - 1u)
             {
@@ -202,7 +200,8 @@ namespace auik::guizmo
                 axis.x = amal::round(axis.x * 64.f) / 64.f;
                 axis.y = amal::round(axis.y * 64.f) / 64.f;
             }
-            if (_dragging && _drag_mask != 7u && (_create_flags & ManipulatorCreateFlagBits::axis_guides))
+            if (_dragging && acul::has_single_bit(_drag_handle) &&
+                (_create_flags & ManipulatorCreateFlagBits::axis_guides))
             {
                 frame.guides = _drag_mask;
                 frame.guide_length = amal::length(bounds.size);
@@ -324,7 +323,7 @@ namespace auik::guizmo
                 if (amal::length(end) >= 2.f)
                 {
                     const f32 input = angle_at(end) - _rotation_start;
-                    _rotation_angle += acul::math::remainder(input - _rotation_input, turn);
+                    _rotation_angle += amal::remainder(input - _rotation_input, turn);
                     _rotation_input = input;
                 }
             }
@@ -504,7 +503,7 @@ namespace auik::guizmo
                                                                          : appearance.rotation_width;
                 // view_direction points from the camera to the pivot. Keep the arc facing the camera.
                 ring(bit, color, appearance.rotation_sector_colors[axis], width,
-                     full ? 0.f : acul::math::atan2(b, a) + pi * 0.5f, full ? turn : pi);
+                     full ? 0.f : amal::atan2(b, a) + pi * 0.5f, full ? turn : pi);
             }
             if (_frame.rotation_handle == view_ring_handle && has_view_ring())
                 ring(view_ring_handle, appearance.view_ring, appearance.view_sector_color, 0.f, 0.f, turn);
@@ -588,7 +587,7 @@ namespace auik::guizmo
                 for (int step = 0; step <= arc_steps; ++step)
                 {
                     const f32 angle = (corner + f32(step) / arc_steps) * 1.570796327f;
-                    const auto uv = corners[corner] + amal::vec2{acul::math::cos(angle), acul::math::sin(angle)} * corner_radius;
+                    const auto uv = corners[corner] + amal::vec2{amal::cos(angle), amal::sin(angle)} * corner_radius;
                     const auto point = u * uv.x + v * uv.y;
                     geometry.faces.push_back({center, previous, point, plane_style.fill, plane});
                     line(previous, point, size.border_width, plane_style.border, plane);
@@ -634,7 +633,7 @@ namespace auik::guizmo
         {
             const auto &appearance = _frame.appearance;
             const f32 radius = appearance.rotation_radius + appearance.view_ring_gap;
-            const f32 distance = acul::math::abs(amal::length(p) - radius);
+            const f32 distance = amal::abs(amal::length(p) - radius);
             if (distance < best)
             {
                 best = distance;
@@ -681,8 +680,9 @@ namespace auik::guizmo
         constexpr u32 ring_segments = 64u;
         const u32 ring_samples = auik::detail::stroke_sample_count(appearance.view_ring_outline_width);
         const bool show_view_ring = has_view_ring();
-        const bool show_drag_pivot = _dragging && _drag_handle && _frame.operation != Operation::rotate &&
-                                     _frame.edge_direction == amal::vec2{} && appearance.drag_pivot_diameter > 0.f;
+        const bool show_drag_pivot = _dragging && acul::has_single_bit(_drag_handle) &&
+                                     _frame.operation != Operation::rotate && _frame.edge_direction == amal::vec2{} &&
+                                     appearance.drag_pivot_diameter > 0.f;
         const size_t vertex_count = 3 * geometry.faces.size() + 8 * geometry.segments.size() +
                                     (show_drag_pivot ? 1u + 2u * disk_segments : 0u) +
                                     (show_view_ring ? ring_segments * ring_samples : 0u);
@@ -748,7 +748,8 @@ namespace auik::guizmo
                 const f32 angle = 2.f * amal::pi<f32>() * i / ring_segments;
                 const amal::vec2 dir{amal::cos(angle), amal::sin(angle)};
                 for (u32 j = 0; j < ring_samples; ++j)
-                    append_vertex(_vertices, dir * amal::max(0.f, radius + samples[j].offset), depth, samples[j].color, clip_id());
+                    append_vertex(_vertices, dir * amal::max(0.f, radius + samples[j].offset), depth, samples[j].color,
+                                  clip_id());
                 const u32 current = first + ring_samples * i;
                 const u32 next = first + ring_samples * ((i + 1u) % ring_segments);
                 auik::detail::append_stroke_strip_indices(_indices, current, next, ring_samples);
@@ -756,9 +757,7 @@ namespace auik::guizmo
         }
         if (show_drag_pivot)
         {
-            const u32 color = acul::has_single_bit(_drag_handle)
-                                  ? appearance.axes[acul::countr_zero(_drag_handle)].active
-                                  : appearance.planes[acul::countr_zero(7u ^ _drag_handle)].fill.active;
+            const u32 color = appearance.axes[acul::countr_zero(_drag_handle)].active;
             append_disk({}, appearance.drag_pivot_diameter * 0.5f, color);
         }
     }

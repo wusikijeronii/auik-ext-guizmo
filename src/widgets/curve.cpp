@@ -1,6 +1,5 @@
 #include <acul/algorithm.hpp>
 #include <acul/limits.hpp>
-#include <acul/math.hpp>
 #include <acul/utility.hpp>
 #include <amal/bezier.hpp>
 #include <auik/auik.hpp>
@@ -246,7 +245,7 @@ namespace auik::guizmo
 
     void Curve::set_flatten_tolerance(f32 tolerance)
     {
-        const f32 value = acul::math::isfinite(tolerance) ? amal::max(tolerance, 0.05f) : 0.5f;
+        const f32 value = amal::isfinite(tolerance) ? amal::max(tolerance, 0.05f) : 0.5f;
         if (_flatten_tolerance == value) return;
         _flatten_tolerance = value;
         invalidate_geometry();
@@ -645,8 +644,8 @@ namespace auik::guizmo
 
     void ControlCurve::set_clamp(const amal::vec2 &minimum, const amal::vec2 &maximum)
     {
-        if (!acul::math::isfinite(minimum.x) || !acul::math::isfinite(minimum.y) || !acul::math::isfinite(maximum.x) ||
-            !acul::math::isfinite(maximum.y))
+        if (!amal::isfinite(minimum.x) || !amal::isfinite(minimum.y) || !amal::isfinite(maximum.x) ||
+            !amal::isfinite(maximum.y))
         {
             clear_clamp();
             return;
