@@ -8,32 +8,32 @@
 
 namespace auik::guizmo
 {
-    ControlManipulator::ControlManipulator(u32 id, ManipulatorCreateFlags flags)
-        : ManipulatorWidget(id), _axis_mask(flags & ManipulatorCreateFlagBits::all_axes)
+    control_manipulator::control_manipulator(u32 id, manipulator_create_flags flags)
+        : manipulator_widget(id), _axis_mask(flags & manipulator_create_flags::all_axes)
     {
     }
 
-    StyleUpdateFlags ControlManipulator::update_style()
+    style_update_flags control_manipulator::update_style()
     {
         auto *theme = get_theme();
         if (!theme) return {};
-        auto style = [&](u32 tag, StyleState state = StyleState::normal) -> const Style & {
+        auto style = [&](u32 tag, enum style_state state = style_state::normal) -> const class style & {
             return theme->get_style(theme->get_resolved_style(tag, 0u, 0u, state));
         };
         constexpr u32 control = AUIK_STYLE_TAG_GUIZMO_CONTROL;
         const auto &line = style(AUIK_STYLE_TAG_GUIZMO_CONTROL_LINE);
         _diameter = style(control).width();
         _color = style(control).background_color();
-        _hover_color = style(control, StyleState::hover).background_color();
-        _active_color = style(control, StyleState::active).background_color();
+        _hover_color = style(control, style_state::hover).background_color();
+        _active_color = style(control, style_state::active).background_color();
         _line_width = line.height();
         _line_color = line.background_color();
         rebuild_geometry();
         return {};
     }
 
-    bool ControlManipulator::project(const amal::mat4 &matrix, const amal::vec3 &point, const amal::rect &viewport,
-                                     const amal::rect &bounds, const ControlManipulatorOptions &options)
+    bool control_manipulator::project(const amal::mat4 &matrix, const amal::vec3 &point, const amal::rect &viewport,
+                                     const amal::rect &bounds, const control_manipulator_options &options)
     {
         if (!acul::has_single_bit(_axis_mask) || viewport.size.x <= 0.f || viewport.size.y <= 0.f) return false;
         if (_diameter <= 0.f) update_style();
@@ -57,8 +57,8 @@ namespace auik::guizmo
             if (target.w > 1e-6f)
                 anchor = (amal::vec2{target.x, target.y} / target.w - ndc) * half;
         }
-        const bool had_line = _anchor && (_dragging || _line_visibility == ControlLineVisibility::always);
-        const bool has_line = anchor && (_dragging || options.line_visibility == ControlLineVisibility::always);
+        const bool had_line = _anchor && (_dragging || _line_visibility == control_line_visibility::always);
+        const bool has_line = anchor && (_dragging || options.line_visibility == control_line_visibility::always);
         const bool line_changed = had_line != has_line || (has_line && _anchor != anchor);
         _anchor = anchor;
         _line_visibility = options.line_visibility;
@@ -71,19 +71,19 @@ namespace auik::guizmo
         return true;
     }
 
-    bool ControlManipulator::pick(amal::vec2 screen) const
+    bool control_manipulator::pick(amal::vec2 screen) const
     {
         return _diameter > 0.f && amal::length(screen - position()) <= _diameter * 0.5f;
     }
 
-    void ControlManipulator::set_hover(bool hovered)
+    void control_manipulator::set_hover(bool hovered)
     {
         if (_pressed || _hovered == hovered) return;
         _hovered = hovered;
         rebuild_geometry();
     }
 
-    bool ControlManipulator::begin_drag(amal::vec2 screen)
+    bool control_manipulator::begin_drag(amal::vec2 screen)
     {
         if (!pick(screen) || amal::length(_projected_axis) <= 1e-6f) return false;
         _press = screen;
@@ -93,7 +93,7 @@ namespace auik::guizmo
         return true;
     }
 
-    bool ControlManipulator::drag_delta(amal::vec2 screen, f32 &delta)
+    bool control_manipulator::drag_delta(amal::vec2 screen, f32 &delta)
     {
         if (!_pressed) return false;
         const auto movement = screen - _press;
@@ -106,24 +106,24 @@ namespace auik::guizmo
         return true;
     }
 
-    void ControlManipulator::end_drag()
+    void control_manipulator::end_drag()
     {
         const bool refresh = _hovered || _dragging;
         _pressed = _hovered = _dragging = false;
-        if (refresh && !(auik::detail::get_context().dirty_flags & DirtyFlagBits::destroying)) rebuild_geometry();
+        if (refresh && !(auik::detail::get_context().dirty_flags & dirty_flags::destroying)) rebuild_geometry();
     }
 
-    void ControlManipulator::rebuild_geometry()
+    void control_manipulator::rebuild_geometry()
     {
         const bool line = _anchor && _line_width > 0.f && amal::length(*_anchor) > 0.001f &&
-                          (_dragging || _line_visibility == ControlLineVisibility::always);
+                          (_dragging || _line_visibility == control_line_visibility::always);
         const u32 circles = line && _dragging ? 2u : 1u;
         prepare_geometry(circles * (1u + 2u * disk_segments) + (line ? 8u : 0u),
                          circles * 9u * disk_segments + (line ? 18u : 0u));
         const f32 radius = _diameter * 0.5f;
         if (line)
         {
-            auik::detail::append_segment(_vertices, _indices, {}, *_anchor, _line_width, get_z_order(), _line_color,
+            auik::detail::append_segment(_vertices, _indices, {}, *_anchor, _line_width, z_order(), _line_color,
                                          clip_id());
             if (_dragging) append_disk(*_anchor, radius, _line_color);
         }

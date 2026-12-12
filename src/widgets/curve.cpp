@@ -3,6 +3,7 @@
 #include <acul/utility.hpp>
 #include <amal/bezier.hpp>
 #include <auik/auik.hpp>
+#include <auik/detail/depth.hpp>
 #include <auik/detail/vertex_draw/lines.hpp>
 #include <auik/ext/guizmo/curve.hpp>
 
@@ -14,15 +15,14 @@ namespace auik::guizmo
 
     namespace
     {
-        template <class Container>
-        struct AppendIterator
+        template <class C> struct append_iterator
         {
-            Container *container = nullptr;
+            C *container = nullptr;
 
-            AppendIterator &operator*() { return *this; }
-            AppendIterator &operator++() { return *this; }
-            AppendIterator operator++(int) { return *this; }
-            AppendIterator &operator=(const typename Container::value_type &value)
+            append_iterator &operator*() { return *this; }
+            append_iterator &operator++() { return *this; }
+            append_iterator operator++(int) { return *this; }
+            append_iterator &operator=(const typename C::value_type &value)
             {
                 container->push_back(value);
                 return *this;
@@ -63,7 +63,7 @@ namespace auik::guizmo
             return amal::max(bucket, required);
         }
 
-        void build_polyline(acul::vector<VertexStreamVertex> &vertices, acul::vector<VertexStreamIndex> &indices,
+        void build_polyline(acul::vector<vertex_stream_vertex> &vertices, acul::vector<vertex_stream_index> &indices,
                             const acul::vector<amal::vec2> &points, f32 thickness, f32 z_order, u32 color, u16 clip_id)
         {
             vertices.clear();
@@ -89,12 +89,12 @@ namespace auik::guizmo
                 append_aa_strip_indices(indices, i * 4u, (i + 1u) * 4u);
         }
 
-        bool append_control(acul::vector<QuadsInstanceData> &controls, const Style &style, const amal::vec2 &center,
-                            f32 z_order, u16 clip_id)
+        bool append_control(acul::vector<quads_instance_data> &controls, const class style &style,
+                            const amal::vec2 &center, f32 z_order, u16 clip_id)
         {
             const amal::vec2 size{amal::max(style.width(), 0.0f), amal::max(style.height(), 0.0f)};
             if (size.x <= 0.0f || size.y <= 0.0f) return false;
-            QuadsInstanceData control{};
+            quads_instance_data control{};
             control.rect = {center - size * 0.5f, size};
             control.z_order = z_order;
             if (!fill_quads_instance_by_style(style, clip_id, control)) return false;
@@ -143,12 +143,12 @@ namespace auik::guizmo
             return clamp_control_center(target, size, screen_bounds);
         }
 
-        void emit_quad_batch(DrawCtx &ctx, DrawStream *stream, acul::vector<DrawDataID> &draws,
-                             const acul::vector<QuadsInstanceData> &instances)
+        void emit_quad_batch(draw_ctx &ctx, draw_stream *stream, acul::vector<draw_data_id> &draws,
+                             const acul::vector<quads_instance_data> &instances)
         {
             const u32 previous_count = static_cast<u32>(draws.size());
             const u32 count = static_cast<u32>(instances.size());
-            if (ctx.reason & DrawReasonBits::invalidate)
+            if (ctx.reason & draw_reason_flags::invalidate)
             {
                 emit_context_draw_batch(ctx, stream, draws.data(), nullptr, previous_count);
                 return;
@@ -157,8 +157,8 @@ namespace auik::guizmo
             if (common_count > 0u) emit_context_draw_batch(ctx, stream, draws.data(), instances.data(), common_count);
             if (previous_count > count)
             {
-                DrawCtx invalidate_ctx = ctx;
-                invalidate_ctx.reason |= DrawReasonBits::invalidate;
+                draw_ctx invalidate_ctx = ctx;
+                invalidate_ctx.reason |= draw_reason_flags::invalidate;
                 emit_context_draw_batch(invalidate_ctx, stream, draws.data() + count, nullptr, previous_count - count);
                 draws.resize(count);
             }
@@ -171,16 +171,16 @@ namespace auik::guizmo
         }
     } // namespace
 
-    Curve::Curve(u32 id, const amal::bezier_curve2 &curve, const amal::vec2 &inline_size, WidgetFlags widget_flags,
-                 u32 style_tag, u32 line_style_tag)
-        : Widget(id, widget_flags, EventFlagBits::none, {{0.0f, 0.0f}, inline_size}, style_tag),
+    curve::curve(u32 id, const amal::bezier_curve2 &curve, const amal::vec2 &inline_size,
+                 struct widget_flags widget_flags, u32 style_tag, u32 line_style_tag)
+        : widget(id, widget_flags, event_flags::none, {{0.0f, 0.0f}, inline_size}, style_tag),
           _curve(acul::move(curve)),
-          _style{Theme::STYLE_ID_INVALID, style_tag},
-          _line_style{Theme::STYLE_ID_INVALID, line_style_tag}
+          _style{theme::STYLE_ID_INVALID, style_tag},
+          _line_style{theme::STYLE_ID_INVALID, line_style_tag}
     {
     }
 
-    Curve::~Curve()
+    curve::~curve()
     {
         if (_model_binding)
         {
@@ -189,20 +189,20 @@ namespace auik::guizmo
         }
     }
 
-    void Curve::set_curve(const amal::bezier_curve2 &curve)
+    void curve::set_curve(const amal::bezier_curve2 &curve)
     {
         _curve = acul::move(curve);
         invalidate_curve();
     }
 
-    void Curve::invalidate_curve()
+    void curve::invalidate_curve()
     {
         invalidate_geometry();
         sync_model_binding();
         mark_changed();
     }
 
-    void Curve::set_model_binding(ModelBinding *binding)
+    void curve::set_model_binding(struct model_binding *binding)
     {
         if (_model_binding)
         {
@@ -211,7 +211,7 @@ namespace auik::guizmo
         }
         _model_binding = binding;
         if (!_model_binding) return;
-        _model_binding->on_field_change = [this](ModelRecordID, ModelFieldID) {
+        _model_binding->on_field_change = [this](model_record_id, model_field_id) {
             amal::bezier_curve2 value;
             if (!read_model_binding_value(*_model_binding, value)) return;
             _syncing_model = true;
@@ -228,12 +228,12 @@ namespace auik::guizmo
         }
     }
 
-    void Curve::sync_model_binding()
+    void curve::sync_model_binding()
     {
         if (_model_binding && !_syncing_model) set_model_binding_value<amal::bezier_curve2>(*_model_binding, _curve);
     }
 
-    void Curve::set_view(const amal::rect &view)
+    void curve::set_view(const amal::rect &view)
     {
         amal::rect value = view;
         value.size.x = amal::max(amal::abs(value.size.x), 1e-5f);
@@ -243,7 +243,7 @@ namespace auik::guizmo
         invalidate_geometry();
     }
 
-    void Curve::set_flatten_tolerance(f32 tolerance)
+    void curve::set_flatten_tolerance(f32 tolerance)
     {
         const f32 value = amal::isfinite(tolerance) ? amal::max(tolerance, 0.05f) : 0.5f;
         if (_flatten_tolerance == value) return;
@@ -251,87 +251,87 @@ namespace auik::guizmo
         invalidate_geometry();
     }
 
-    void Curve::set_style_tags(u32 style_tag, u32 line_style_tag)
+    void curve::set_style_tags(u32 style_tag, u32 line_style_tag)
     {
         if (_style.tag_id == style_tag && _line_style.tag_id == line_style_tag) return;
-        _style = {Theme::STYLE_ID_INVALID, style_tag};
-        _line_style = {Theme::STYLE_ID_INVALID, line_style_tag};
+        _style = {theme::STYLE_ID_INVALID, style_tag};
+        _line_style = {theme::STYLE_ID_INVALID, line_style_tag};
         _geometry_dirty = true;
-        if (is_attached()) sync_widget_style();
+        if (attached()) sync_widget_style();
     }
 
-    StyleUpdateFlags Curve::update_style()
+    style_update_flags curve::update_style()
     {
         const u32 parent_id = parent() ? parent()->id() : 0u;
-        StyleUpdateFlags flags = resolve_style_selector(_style, id(), parent_id, style_state());
+        style_update_flags flags = resolve_style_selector(_style, id(), parent_id, style_state());
         flags |= resolve_style_selector(_line_style, id(), parent_id, style_state());
         apply_style_layout(get_theme()->get_style(_style.id));
         _geometry_dirty = true;
         return flags;
     }
 
-    void Curve::update_layout_min_size_force()
+    void curve::update_layout_min_size_force()
     {
-        if (_style.id == Theme::STYLE_ID_INVALID) update_style();
+        if (_style.id == theme::STYLE_ID_INVALID) update_style();
         const auto &style = get_theme()->get_style(_style.id);
         const amal::vec4 margin = style.margin();
         const amal::vec4 padding = style.padding();
-        const f32 width = is_size_concrete(style_size().x) ? style_size().x : style.min_width();
-        const f32 height = is_size_concrete(style_size().y) ? style_size().y : style.min_height();
+        const f32 width = size_concrete(style_size().x) ? style_size().x : style.min_width();
+        const f32 height = size_concrete(style_size().y) ? style_size().y : style.min_height();
         set_required_size({amal::max(width, padding.x + padding.z) + margin.x + margin.z,
                            amal::max(height, padding.y + padding.w) + margin.y + margin.w});
     }
 
-    void Curve::update_layout(bool min_size_known)
+    void curve::update_layout(bool min_size_known)
     {
         if (layout_measure_required(min_size_known)) update_layout_min_size_force();
-        if (_style.id == Theme::STYLE_ID_INVALID) update_style();
+        if (_style.id == theme::STYLE_ID_INVALID) update_style();
         const auto margin = get_theme()->get_style(_style.id).margin();
         const amal::vec2 minimum{amal::max(required_size().x - margin.x - margin.z, 0.0f),
                                  amal::max(required_size().y - margin.y - margin.w, 0.0f)};
         amal::vec2 next_size{amal::max(size().x - margin.x - margin.z, 0.0f),
                              amal::max(size().y - margin.y - margin.w, 0.0f)};
-        next_size.x = fill_width() || is_width_fixed() ? amal::max(next_size.x, minimum.x) : minimum.x;
-        next_size.y = fill_height() || is_height_fixed() ? amal::max(next_size.y, minimum.y) : minimum.y;
+        next_size.x = width_fill() || width_fixed() ? amal::max(next_size.x, minimum.x) : minimum.x;
+        next_size.y = height_fill() || height_fixed() ? amal::max(next_size.y, minimum.y) : minimum.y;
         if (parent()) set_position(position() + amal::vec2{margin.x, margin.y});
         set_layout_size(next_size);
-        Widget::update_layout(true);
+        widget::update_layout(true);
         if (parent()) set_clip_id(parent()->content_clip_id());
         else ensure_own_clip_rect({position().x, position().y, size().x, size().y});
         _geometry_dirty = true;
     }
 
-    void Curve::translate(const amal::vec2 &delta)
+    void curve::translate(const amal::vec2 &delta)
     {
         if (delta == amal::vec2{}) return;
-        Widget::translate(delta);
+        widget::translate(delta);
         _curve_batch.offset += delta;
         _curve_offset_dirty = true;
     }
 
-    void Curve::rebuild_clip_rects()
+    void curve::rebuild_clip_rects()
     {
         if (parent()) set_clip_id(parent()->content_clip_id());
         else ensure_own_clip_rect({position().x, position().y, size().x, size().y});
         _geometry_dirty = true;
     }
 
-    void Curve::reset_draw_records()
+    void curve::reset_draw_records()
     {
-        Widget::reset_draw_records();
+        widget::reset_draw_records();
         _curve_draw = {};
     }
 
-    void Curve::update_depth(const amal::vec2 &depth_range)
+    void curve::update_depth(const amal::vec2 &depth_range)
     {
-        Widget::update_depth(depth_range);
-        assign_next_depth(this->depth_range(), _curve_depth_range);
+        widget::update_depth(depth_range);
+        detail::assign_next_depth(this->depth_range(), _curve_depth_range);
         _geometry_dirty = true;
     }
 
-    void Curve::draw(DrawCtx &ctx)
+    void curve::draw(draw_ctx &ctx)
     {
-        if (_style.id == Theme::STYLE_ID_INVALID || _line_style.id == Theme::STYLE_ID_INVALID) update_style();
+        if (_style.id == theme::STYLE_ID_INVALID || _line_style.id == theme::STYLE_ID_INVALID) update_style();
         if (_geometry_dirty)
         {
             const u32 previous_vertex_count = _curve_batch.vertex_count;
@@ -346,7 +346,7 @@ namespace auik::guizmo
             _curve_vertices.resize(_curve_vertex_bucket);
             _curve_indices.resize(_curve_index_bucket);
             for (size_t i = used_vertex_count; i < _curve_vertices.size(); ++i)
-                _curve_vertices[i] = VertexStreamVertex{};
+                _curve_vertices[i] = vertex_stream_vertex{};
             for (size_t i = used_index_count; i < _curve_indices.size(); ++i) _curve_indices[i] = 0u;
             _curve_batch = {
                 _curve_vertices.data(), _curve_indices.data(), _curve_vertex_bucket, _curve_index_bucket, {0.0f, 0.0f}};
@@ -358,22 +358,22 @@ namespace auik::guizmo
         }
 
         const bool curve_visible = _curve_batch.vertex_count > 0u && _curve_batch.index_count > 0u;
-        if ((ctx.reason & DrawReasonBits::record) || curve_visible ||
+        if ((ctx.reason & draw_reason_flags::record) || curve_visible ||
             _curve_draw.render_id != AUIK_INVALID_DRAW_DATA_ID)
-            emit_vertex_stream_batch(ctx, get_primary_vertex_stream(), _curve_draw, _curve_batch, get_rect(),
+            emit_vertex_stream_batch(ctx, get_primary_vertex_stream(), _curve_draw, _curve_batch, rect(),
                                      can_emit_hit(ctx) && _bounds_hit_enabled, _curve_offset_dirty);
         _curve_offset_dirty = false;
         draw_controls(ctx);
     }
 
-    amal::vec2 Curve::curve_to_screen(const amal::vec2 &point) const
+    amal::vec2 curve::curve_to_screen(const amal::vec2 &point) const
     {
         const amal::vec2 normalized = (point - _view.offset) / _view.size;
         return {bounds().offset.x + normalized.x * bounds().size.x,
                 bounds().offset.y + (1.0f - normalized.y) * bounds().size.y};
     }
 
-    amal::vec2 Curve::screen_to_curve(const amal::vec2 &point) const
+    amal::vec2 curve::screen_to_curve(const amal::vec2 &point) const
     {
         const amal::vec2 safe_size{amal::max(bounds().size.x, 1e-5f), amal::max(bounds().size.y, 1e-5f)};
         const amal::vec2 normalized{(point.x - bounds().offset.x) / safe_size.x,
@@ -381,36 +381,36 @@ namespace auik::guizmo
         return _view.offset + normalized * _view.size;
     }
 
-    amal::vec2 Curve::map_to_screen(const amal::vec2 &point) const { return curve_to_screen(point); }
+    amal::vec2 curve::map_to_screen(const amal::vec2 &point) const { return curve_to_screen(point); }
 
-    amal::vec2 Curve::map_to_curve(const amal::vec2 &point) const { return screen_to_curve(point); }
+    amal::vec2 curve::map_to_curve(const amal::vec2 &point) const { return screen_to_curve(point); }
 
-    void Curve::invalidate_geometry()
+    void curve::invalidate_geometry()
     {
         _geometry_dirty = true;
-        if (!is_attached()) return;
+        if (!attached()) return;
         const bool has_record = _curve_draw.render_id != AUIK_INVALID_DRAW_DATA_ID;
         redraw_external(has_record);
         mark_host_refresh_request();
     }
 
-    void Curve::rebuild_geometry()
+    void curve::rebuild_geometry()
     {
         _geometry_dirty = false;
         _flattened_points.clear();
         _screen_points.clear();
         _flattened_points.reserve(_curve.segment_count() * 8u + 1u);
         amal::curve_flatten_projected_with_workspace(
-            _curve, AppendIterator<acul::vector<amal::vec2>>{&_flattened_points}, _flatten_workspace,
+            _curve, append_iterator<acul::vector<amal::vec2>>{&_flattened_points}, _flatten_workspace,
             [this](const amal::vec2 &point) { return curve_to_screen(point); }, _flatten_tolerance);
-        const Style &line_style = get_theme()->get_style(_line_style.id);
+        const class style &line_style = get_theme()->get_style(_line_style.id);
         const f32 line_inset = amal::max(line_style.height(), 0.0f) * 0.5f + 1.0f;
         _screen_points.reserve(_flattened_points.size());
         for (const auto &point : _flattened_points)
             _screen_points.push_back(inset_curve_screen_point(curve_to_screen(display_curve_point(point)), line_inset));
 
         build_polyline(_curve_vertices, _curve_indices, _screen_points, amal::max(line_style.height(), 0.0f),
-                       next_depth(_curve_depth_range), line_style.background_color(), clip_id());
+                       detail::next_depth(_curve_depth_range), line_style.background_color(), clip_id());
         _curve_batch = {_curve_vertices.data(),
                         _curve_indices.data(),
                         static_cast<u32>(_curve_vertices.size()),
@@ -418,15 +418,15 @@ namespace auik::guizmo
                         {0.0f, 0.0f}};
     }
 
-    void Curve::draw_controls(DrawCtx &) {}
+    void curve::draw_controls(draw_ctx &) {}
 
-    amal::vec2 ControlCurve::display_curve_point(const amal::vec2 &point) const
+    amal::vec2 control_curve::display_curve_point(const amal::vec2 &point) const
     {
         if (!_clamp_enabled) return point;
         return {point.x, amal::clamp(point.y, _clamp_min.y, _clamp_max.y)};
     }
 
-    amal::vec2 ControlCurve::inset_curve_screen_point(const amal::vec2 &point, f32 inset) const
+    amal::vec2 control_curve::inset_curve_screen_point(const amal::vec2 &point, f32 inset) const
     {
         if (!_clamp_enabled) return point;
         const amal::vec2 corner_a = curve_to_screen(_clamp_min);
@@ -437,84 +437,84 @@ namespace auik::guizmo
                 minimum.y <= maximum.y ? amal::clamp(point.y, minimum.y, maximum.y) : (corner_a.y + corner_b.y) * 0.5f};
     }
 
-    ControlCurve::ControlCurve(u32 id, const amal::bezier_curve2 &curve, const amal::vec2 &inline_size,
-                               WidgetFlags widget_flags, u32 style_tag, u32 line_style_tag, u32 control_line_style_tag,
-                               u32 point_style_tag, u32 handle_style_tag)
-        : Curve(id, acul::move(curve), inline_size, widget_flags, style_tag, line_style_tag),
-          _control_line_style{Theme::STYLE_ID_INVALID, control_line_style_tag},
-          _point_style{Theme::STYLE_ID_INVALID, point_style_tag},
-          _handle_style{Theme::STYLE_ID_INVALID, handle_style_tag}
+    control_curve::control_curve(u32 id, const amal::bezier_curve2 &curve_, const amal::vec2 &inline_size,
+                                 struct widget_flags widget_flags, u32 style_tag, u32 line_style_tag,
+                                 u32 control_line_style_tag, u32 point_style_tag, u32 handle_style_tag)
+        : curve(id, acul::move(curve_), inline_size, widget_flags, style_tag, line_style_tag),
+          _control_line_style{theme::STYLE_ID_INVALID, control_line_style_tag},
+          _point_style{theme::STYLE_ID_INVALID, point_style_tag},
+          _handle_style{theme::STYLE_ID_INVALID, handle_style_tag}
     {
         set_rect_tag_id(AUIK_TAG_GUIZMO_CONTROL_CURVE);
-        set_event_flags(EventFlagBits::click | EventFlagBits::drag | EventFlagBits::hover);
+        set_event_flags(event_flags::click | event_flags::drag | event_flags::hover);
     }
 
-    void ControlCurve::set_control_style_tags(u32 line_style_tag, u32 point_style_tag, u32 handle_style_tag)
+    void control_curve::set_control_style_tags(u32 line_style_tag, u32 point_style_tag, u32 handle_style_tag)
     {
         if (_control_line_style.tag_id == line_style_tag && _point_style.tag_id == point_style_tag &&
             _handle_style.tag_id == handle_style_tag)
             return;
-        _control_line_style = {Theme::STYLE_ID_INVALID, line_style_tag};
-        _point_style = {Theme::STYLE_ID_INVALID, point_style_tag};
-        _point_hover_style = {Theme::STYLE_ID_INVALID, point_style_tag};
-        _point_active_style = {Theme::STYLE_ID_INVALID, point_style_tag};
-        _handle_style = {Theme::STYLE_ID_INVALID, handle_style_tag};
-        _handle_hover_style = {Theme::STYLE_ID_INVALID, handle_style_tag};
-        _handle_active_style = {Theme::STYLE_ID_INVALID, handle_style_tag};
+        _control_line_style = {theme::STYLE_ID_INVALID, line_style_tag};
+        _point_style = {theme::STYLE_ID_INVALID, point_style_tag};
+        _point_hover_style = {theme::STYLE_ID_INVALID, point_style_tag};
+        _point_active_style = {theme::STYLE_ID_INVALID, point_style_tag};
+        _handle_style = {theme::STYLE_ID_INVALID, handle_style_tag};
+        _handle_hover_style = {theme::STYLE_ID_INVALID, handle_style_tag};
+        _handle_active_style = {theme::STYLE_ID_INVALID, handle_style_tag};
         _geometry_dirty = true;
-        if (is_attached()) sync_widget_style();
+        if (attached()) sync_widget_style();
     }
 
-    StyleUpdateFlags ControlCurve::update_style()
+    style_update_flags control_curve::update_style()
     {
-        StyleUpdateFlags flags = Curve::update_style();
+        style_update_flags flags = curve::update_style();
         const u32 parent_id = parent() ? parent()->id() : 0u;
         flags |= resolve_style_selector(_control_line_style, id(), parent_id, style_state());
-        flags |= resolve_style_selector(_point_style, _point_style.tag_id, id(), StyleState::normal);
-        flags |= resolve_style_selector(_point_hover_style, _point_hover_style.tag_id, id(), StyleState::hover);
-        flags |= resolve_style_selector(_point_active_style, _point_active_style.tag_id, id(), StyleState::active);
-        flags |= resolve_style_selector(_handle_style, _handle_style.tag_id, id(), StyleState::normal);
-        flags |= resolve_style_selector(_handle_hover_style, _handle_hover_style.tag_id, id(), StyleState::hover);
-        flags |= resolve_style_selector(_handle_active_style, _handle_active_style.tag_id, id(), StyleState::active);
+        flags |= resolve_style_selector(_point_style, _point_style.tag_id, id(), style_state::normal);
+        flags |= resolve_style_selector(_point_hover_style, _point_hover_style.tag_id, id(), style_state::hover);
+        flags |= resolve_style_selector(_point_active_style, _point_active_style.tag_id, id(), style_state::active);
+        flags |= resolve_style_selector(_handle_style, _handle_style.tag_id, id(), style_state::normal);
+        flags |= resolve_style_selector(_handle_hover_style, _handle_hover_style.tag_id, id(), style_state::hover);
+        flags |= resolve_style_selector(_handle_active_style, _handle_active_style.tag_id, id(), style_state::active);
         return flags;
     }
 
-    void ControlCurve::reset_draw_records()
+    void control_curve::reset_draw_records()
     {
-        Curve::reset_draw_records();
+        curve::reset_draw_records();
         _control_draws.clear();
         _control_hits.clear();
     }
 
-    void ControlCurve::update_depth(const amal::vec2 &depth_range)
+    void control_curve::update_depth(const amal::vec2 &depth_range)
     {
-        Widget::update_depth(depth_range);
-        DepthCursor cursor(this->depth_range(), get_depth_requirement());
+        widget::update_depth(depth_range);
+        detail::depth_cursor cursor(this->depth_range(), depth_requirement());
         _curve_depth_range = cursor.next();
         _control_lines_depth_range = cursor.next();
         _control_points_depth_range = cursor.next();
         _geometry_dirty = true;
     }
 
-    void ControlCurve::translate(const amal::vec2 &delta)
+    void control_curve::translate(const amal::vec2 &delta)
     {
         if (delta == amal::vec2{}) return;
-        Curve::translate(delta);
+        curve::translate(delta);
         for (auto &control : _controls) control.rect.offset += delta;
         for (auto &rect : _control_rects) rect.bounds.offset += delta;
     }
 
-    void ControlCurve::rebuild_geometry()
+    void control_curve::rebuild_geometry()
     {
-        Curve::rebuild_geometry();
+        curve::rebuild_geometry();
         _controls.clear();
         _control_rects.clear();
         while (!_selected_points.empty() && _selected_points.back() >= _curve.points.size())
             _selected_points.pop_back();
 
-        const Style &line_style = get_theme()->get_style(_control_line_style.id);
-        const f32 line_z = next_depth(_control_lines_depth_range);
-        const f32 point_z = next_depth(_control_points_depth_range);
+        const class style &line_style = get_theme()->get_style(_control_line_style.id);
+        const f32 line_z = detail::next_depth(_control_lines_depth_range);
+        const f32 point_z = detail::next_depth(_control_points_depth_range);
         const auto &ctx = detail::get_context();
         amal::rect control_bounds = bounds();
         if (_clamp_enabled)
@@ -526,17 +526,17 @@ namespace auik::guizmo
                 {amal::abs(clamp_corner_b.x - clamp_corner_a.x), amal::abs(clamp_corner_b.y - clamp_corner_a.y)}};
         }
         const auto add_control_visual = [&](const amal::vec2 &center, const amal::vec2 &origin, size_t point_index,
-                                            ControlKind kind, u32 tag_id, const StyleSelector &normal,
-                                            const StyleSelector &hover, const StyleSelector &active,
+                                            control_kind kind, u32 tag_id, const style_selector &normal,
+                                            const style_selector &hover, const style_selector &active,
                                             amal::vec2 &display_center) {
-            const ElementID element = make_element_id(id(), tag_id, static_cast<u32>(point_index));
-            const bool selected = kind == ControlKind::point && is_point_selected(point_index);
-            const StyleSelector *selector = &normal;
+            const element_id element = make_element_id(id(), tag_id, static_cast<u32>(point_index));
+            const bool selected = kind == control_kind::point && is_point_selected(point_index);
+            const style_selector *selector = &normal;
             if (ctx.io.drag_id == element || selected) selector = &active;
             else if (ctx.hover_id == element) selector = &hover;
-            const Style &style = get_theme()->get_style(selector->id);
+            const class style &style = get_theme()->get_style(selector->id);
             const amal::vec2 size{amal::max(style.width(), 0.0f), amal::max(style.height(), 0.0f)};
-            display_center = kind == ControlKind::point
+            display_center = kind == control_kind::point
                                  ? clamp_control_center(center, size, control_bounds)
                                  : project_control_to_bounds(origin, center, size, control_bounds);
             if (!append_control(_controls, style, display_center, point_z, clip_id())) return false;
@@ -550,7 +550,7 @@ namespace auik::guizmo
         {
             const auto &point = _curve.points[point_index];
             const amal::vec2 knot = curve_to_screen(point.position);
-            add_control_visual(knot, knot, point_index, ControlKind::point, AUIK_TAG_GUIZMO_CURVE_POINT, _point_style,
+            add_control_visual(knot, knot, point_index, control_kind::point, AUIK_TAG_GUIZMO_CURVE_POINT, _point_style,
                                _point_hover_style, _point_active_style, display_knots[point_index]);
         }
 
@@ -563,7 +563,7 @@ namespace auik::guizmo
             if (amal::distance(point.position, point.handle_in) > 1e-5f)
             {
                 amal::vec2 display_handle{};
-                if (add_control_visual(handle_in, knot, point_index, ControlKind::handle_in, AUIK_TAG_GUIZMO_HANDLE_IN,
+                if (add_control_visual(handle_in, knot, point_index, control_kind::handle_in, AUIK_TAG_GUIZMO_HANDLE_IN,
                                        _handle_style, _handle_hover_style, _handle_active_style, display_handle))
                     append_segment(_curve_vertices, _curve_indices, display_knots[point_index], display_handle,
                                    line_style.height(), line_z, line_style.background_color(), clip_id());
@@ -571,7 +571,7 @@ namespace auik::guizmo
             if (amal::distance(point.position, point.handle_out) > 1e-5f)
             {
                 amal::vec2 display_handle{};
-                if (add_control_visual(handle_out, knot, point_index, ControlKind::handle_out,
+                if (add_control_visual(handle_out, knot, point_index, control_kind::handle_out,
                                        AUIK_TAG_GUIZMO_HANDLE_OUT, _handle_style, _handle_hover_style,
                                        _handle_active_style, display_handle))
                     append_segment(_curve_vertices, _curve_indices, display_knots[point_index], display_handle,
@@ -585,18 +585,18 @@ namespace auik::guizmo
                         {0.0f, 0.0f}};
     }
 
-    void ControlCurve::draw_controls(DrawCtx &ctx)
+    void control_curve::draw_controls(draw_ctx &ctx)
     {
         emit_quad_batch(ctx, get_primary_quads_stream(), _control_draws, _controls);
         sync_control_hits(ctx);
     }
 
-    bool ControlCurve::is_point_selected(size_t point_index) const
+    bool control_curve::is_point_selected(size_t point_index) const
     {
         return acul::binary_search(_selected_points.begin(), _selected_points.end(), point_index);
     }
 
-    void ControlCurve::select_point(size_t point_index, bool additive)
+    void control_curve::select_point(size_t point_index, bool additive)
     {
         if (point_index >= _curve.points.size()) return;
         if (!additive)
@@ -613,7 +613,7 @@ namespace auik::guizmo
         invalidate_controls();
     }
 
-    void ControlCurve::deselect_point(size_t point_index)
+    void control_curve::deselect_point(size_t point_index)
     {
         auto it = acul::lower_bound(_selected_points.begin(), _selected_points.end(), point_index);
         if (it == _selected_points.end() || *it != point_index) return;
@@ -621,7 +621,7 @@ namespace auik::guizmo
         invalidate_controls();
     }
 
-    void ControlCurve::set_selected_points(const acul::vector<size_t> &point_indices)
+    void control_curve::set_selected_points(const acul::vector<size_t> &point_indices)
     {
         acul::vector<size_t> selected;
         selected.reserve(point_indices.size());
@@ -635,14 +635,14 @@ namespace auik::guizmo
         invalidate_controls();
     }
 
-    void ControlCurve::clear_selection()
+    void control_curve::clear_selection()
     {
         if (_selected_points.empty()) return;
         _selected_points.clear();
         invalidate_controls();
     }
 
-    void ControlCurve::set_clamp(const amal::vec2 &minimum, const amal::vec2 &maximum)
+    void control_curve::set_clamp(const amal::vec2 &minimum, const amal::vec2 &maximum)
     {
         if (!amal::isfinite(minimum.x) || !amal::isfinite(minimum.y) || !amal::isfinite(maximum.x) ||
             !amal::isfinite(maximum.y))
@@ -659,14 +659,14 @@ namespace auik::guizmo
         invalidate_controls();
     }
 
-    void ControlCurve::clear_clamp()
+    void control_curve::clear_clamp()
     {
         if (!_clamp_enabled) return;
         _clamp_enabled = false;
         invalidate_controls();
     }
 
-    void ControlCurve::invalidate_controls(bool notify_change)
+    void control_curve::invalidate_controls(bool notify_change)
     {
         _geometry_dirty = true;
         if (notify_change)
@@ -674,20 +674,20 @@ namespace auik::guizmo
             sync_model_binding();
             mark_changed();
         }
-        if (!is_attached()) return;
+        if (!attached()) return;
         const bool has_record = _curve_draw.render_id != AUIK_INVALID_DRAW_DATA_ID || !_control_draws.empty();
         redraw_external(has_record);
         mark_host_refresh_request();
     }
 
-    void ControlCurve::sync_control_hits(DrawCtx &ctx)
+    void control_curve::sync_control_hits(draw_ctx &ctx)
     {
-        if (!ctx.is_hit_allowed) return;
+        if (!ctx.hit_allowed) return;
         const size_t previous_count = _control_hits.size();
         const size_t count = _control_rects.size();
-        if (ctx.reason & DrawReasonBits::invalidate)
+        if (ctx.reason & draw_reason_flags::invalidate)
         {
-            const detail::RectData empty{};
+            const detail::rect_data empty{};
             for (size_t i = 0u; i < previous_count; ++i) update_hit_rect(_control_hits[i].hit_id, empty, true);
             return;
         }
@@ -697,7 +697,7 @@ namespace auik::guizmo
 
         if (previous_count > count)
         {
-            const detail::RectData empty{};
+            const detail::rect_data empty{};
             for (size_t i = count; i < previous_count; ++i) update_hit_rect(_control_hits[i].hit_id, empty, true);
             _control_hits.resize(count);
         }
@@ -709,9 +709,9 @@ namespace auik::guizmo
         }
     }
 
-    bool ControlCurve::insert_point_at(const amal::vec2 &screen_position, bool automatic)
+    bool control_curve::insert_point_at(const amal::vec2 &screen_position, bool automatic)
     {
-        if (is_read_only() || _curve.segment_count() == 0u) return false;
+        if (read_only() || _curve.segment_count() == 0u) return false;
         size_t closest_segment = 0u;
         f32 closest_t = 0.0f;
         f32 closest_distance = acul::numeric_limits<f32>::max();
@@ -740,11 +740,11 @@ namespace auik::guizmo
         return true;
     }
 
-    void ControlCurve::on_click(MouseKey key, KeyPressState state, u32 click_count)
+    void control_curve::on_click(mouse_key key, key_press_state state, u32 click_count)
     {
         (void)click_count;
-        if (key != MouseKey::left) return;
-        if (state == KeyPressState::release)
+        if (key != mouse_key::left) return;
+        if (state == key_press_state::release)
         {
             if (_drag_changed)
             {
@@ -755,15 +755,15 @@ namespace auik::guizmo
             invalidate_controls();
             return;
         }
-        if (state != KeyPressState::press) return;
-        const ElementID target = detail::get_context().hover_id;
-        const KeyMode mods = active_key_mods();
+        if (state != key_press_state::press) return;
+        const element_id target = detail::get_context().hover_id;
+        const key_mode mods = active_key_mods();
         if (target.widget_id != id()) return;
 
         if (target.tag_id == AUIK_TAG_GUIZMO_CURVE_POINT && target.element_id < _curve.points.size())
         {
             const size_t point_index = target.element_id;
-            if (mods & KeyModeBits::control)
+            if (mods & key_mode::control)
             {
                 if (is_point_selected(point_index)) deselect_point(point_index);
                 else select_point(point_index, true);
@@ -778,21 +778,21 @@ namespace auik::guizmo
             invalidate_controls();
             return;
         }
-        const bool automatic_insert = mods & KeyModeBits::shift;
-        if ((automatic_insert || (mods & KeyModeBits::control)) && insert_point_at(get_mouse_pos(), automatic_insert))
+        const bool automatic_insert = mods & key_mode::shift;
+        if ((automatic_insert || (mods & key_mode::control)) && insert_point_at(get_mouse_pos(), automatic_insert))
             return;
         clear_selection();
     }
 
-    void ControlCurve::on_hover(HoverState state)
+    void control_curve::on_hover(hover_state state)
     {
         (void)state;
         invalidate_controls();
     }
 
-    void ControlCurve::on_drag(const amal::vec2 &delta, KeyPressState state)
+    void control_curve::on_drag(const amal::vec2 &delta, key_press_state state)
     {
-        if (state == KeyPressState::release)
+        if (state == key_press_state::release)
         {
             if (_drag_changed)
             {
@@ -803,8 +803,8 @@ namespace auik::guizmo
             invalidate_controls();
             return;
         }
-        if (is_read_only() || (state != KeyPressState::press && state != KeyPressState::repeat)) return;
-        const ElementID target = detail::get_context().io.drag_id;
+        if (read_only() || (state != key_press_state::press && state != key_press_state::repeat)) return;
+        const element_id target = detail::get_context().io.drag_id;
         if (target.widget_id != id() || target.element_id >= _curve.points.size()) return;
         amal::vec2 logical_delta{delta.x * _view.size.x / amal::max(bounds().size.x, 1e-5f),
                                  -delta.y * _view.size.y / amal::max(bounds().size.y, 1e-5f)};
@@ -846,13 +846,13 @@ namespace auik::guizmo
             const auto handle =
                 target.tag_id == AUIK_TAG_GUIZMO_HANDLE_IN ? amal::bezier_handle::in : amal::bezier_handle::out;
             const amal::vec2 current = handle == amal::bezier_handle::in ? point.handle_in : point.handle_out;
-            const KeyMode mods = active_key_mods();
+            const key_mode mods = active_key_mods();
             amal::vec2 next = current + logical_delta;
             const bool one_sided_endpoint =
                 !_curve.closed &&
                 ((target.element_id == 0u && handle == amal::bezier_handle::out) ||
                  (target.element_id + 1u == _curve.points.size() && handle == amal::bezier_handle::in));
-            if ((mods & KeyModeBits::alt) || one_sided_endpoint)
+            if ((mods & key_mode::alt) || one_sided_endpoint)
             {
                 if (_clamp_enabled) next.x = amal::clamp(next.x, _clamp_min.x, _clamp_max.x);
                 if (handle == amal::bezier_handle::in) point.handle_in = next;

@@ -17,22 +17,23 @@ namespace auik::guizmo
 
     static inline amal::vec2 perpendicular(amal::vec2 p) { return {-p.y, p.x}; }
 
-    AxisManipulator::AxisManipulator(u32 id, ManipulatorCreateFlags flags) : ManipulatorWidget(id), _create_flags(flags)
+    axis_manipulator::axis_manipulator(u32 id, manipulator_create_flags flags)
+        : manipulator_widget(id), _create_flags(flags)
     {
     }
 
-    AxisManipulator::Appearance AxisManipulator::read_appearance() const
+    axis_manipulator::appearance axis_manipulator::read_appearance() const
     {
         auto *theme = get_theme();
-        Appearance appearance;
+        appearance appearance;
         if (!theme) return appearance;
-        auto style = [&](u32 tag, StyleState state = StyleState::normal) -> const Style & {
+        auto style = [&](u32 tag, enum style_state state = style_state::normal) -> const class style & {
             return theme->get_style(theme->get_resolved_style(tag, 0u, 0u, state));
         };
         const auto &shaft = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_SHAFT);
         const auto &arrow = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ARROW);
-        const auto &shaft_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_SHAFT, StyleState::hover);
-        const auto &arrow_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ARROW, StyleState::hover);
+        const auto &shaft_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_SHAFT, style_state::hover);
+        const auto &arrow_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ARROW, style_state::hover);
         const auto &guide = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_GUIDE);
         const auto &edge = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_EDGE);
         appearance.reach = shaft.width();
@@ -41,14 +42,14 @@ namespace auik::guizmo
         appearance.hover_shaft_width = shaft_hover.height();
         appearance.arrow_size = {arrow.width(), arrow.height()};
         appearance.hover_arrow_size = {arrow_hover.width(), arrow_hover.height()};
-        using Properties = auik::detail::StylePropertiesBits;
-        const auto dimensions = Properties::width | Properties::height;
+        using properties = auik::detail::style_property_flags;
+        const auto dimensions = properties::width | properties::height;
         appearance.hover_shaft_geometry = bool(make_style_update_flags(shaft, shaft_hover, dimensions));
         appearance.hover_arrow_geometry = bool(make_style_update_flags(arrow, arrow_hover, dimensions));
-        auto plane_style = [&](u32 tag) -> PlaneAppearance {
+        auto plane_style = [&](u32 tag) -> plane_appearance {
             const auto &base = style(tag);
-            const auto &hover = style(tag, StyleState::hover);
-            const auto &active = style(tag, StyleState::active);
+            const auto &hover = style(tag, style_state::hover);
+            const auto &active = style(tag, style_state::active);
             return {{base.width(), base.border_radius(), base.border_thickness()},
                     {base.background_color(), hover.background_color(), active.background_color()},
                     {base.border_color(), hover.border_color(), active.border_color()}};
@@ -62,21 +63,21 @@ namespace auik::guizmo
                                      AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_Z};
         for (u32 axis = 0; axis < 3; ++axis)
             appearance.axes[axis] = {style(axis_tags[axis]).background_color(),
-                                     style(axis_tags[axis], StyleState::hover).background_color(),
-                                     style(axis_tags[axis], StyleState::active).background_color()};
+                                     style(axis_tags[axis], style_state::hover).background_color(),
+                                     style(axis_tags[axis], style_state::active).background_color()};
         appearance.locked_alpha = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_LOCKED).background_color() & 0xff000000u;
         appearance.dimmed_alpha = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_DIMMED).background_color() >> 24u;
         appearance.hover_dimmed_alpha =
-            style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_DIMMED, StyleState::hover).background_color() >> 24u;
+            style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_DIMMED, style_state::hover).background_color() >> 24u;
         appearance.guide_width = guide.height();
         appearance.drag_pivot_diameter = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_DRAG_PIVOT).width();
         appearance.guide_colors = {style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_GUIDE_X).background_color(),
                                    style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_GUIDE_Y).background_color(),
                                    style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_GUIDE_Z).background_color()};
         const auto &rotation = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ROTATION);
-        const auto &rotation_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ROTATION, StyleState::hover);
+        const auto &rotation_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ROTATION, style_state::hover);
         const auto &scale = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_SCALE);
-        const auto &scale_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_SCALE, StyleState::hover);
+        const auto &scale_hover = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_SCALE, style_state::hover);
         const auto &view_ring = style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_VIEW_RING);
         appearance.rotation_radius = rotation.width();
         appearance.view_ring_gap = view_ring.padding().x;
@@ -85,8 +86,8 @@ namespace auik::guizmo
         appearance.view_ring_outline_color = view_ring.border_color();
         appearance.view_ring = {
             view_ring.background_color(),
-            style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_VIEW_RING, StyleState::hover).background_color(),
-            style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_VIEW_RING, StyleState::active).background_color()};
+            style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_VIEW_RING, style_state::hover).background_color(),
+            style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_VIEW_RING, style_state::active).background_color()};
         constexpr u32 sector_tags[] = {AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ROTATION_SECTOR_X,
                                        AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ROTATION_SECTOR_Y,
                                        AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_ROTATION_SECTOR_Z};
@@ -98,32 +99,32 @@ namespace auik::guizmo
         appearance.scale_size = scale.width();
         appearance.hover_scale_size = scale_hover.width();
         appearance.hover_rotation_geometry =
-            bool(make_style_update_flags(rotation, rotation_hover, Properties::height));
-        appearance.hover_scale_geometry = bool(make_style_update_flags(scale, scale_hover, Properties::width));
+            bool(make_style_update_flags(rotation, rotation_hover, properties::height));
+        appearance.hover_scale_geometry = bool(make_style_update_flags(scale, scale_hover, properties::width));
         appearance.edge_size = {edge.width(), edge.height()};
         appearance.edge_padding = edge.padding().x;
         appearance.edge_rounding = edge.border_radius();
         appearance.edge = {edge.background_color(),
-                           style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_EDGE, StyleState::hover).background_color(),
+                           style(AUIK_STYLE_TAG_GUIZMO_MANIPULATOR_EDGE, style_state::hover).background_color(),
                            edge.background_color()};
         return appearance;
     }
 
-    StyleUpdateFlags AxisManipulator::update_style()
+    style_update_flags axis_manipulator::update_style()
     {
         _appearance = read_appearance();
         if (_projection) project_frame(*_projection);
         return {};
     }
 
-    bool AxisManipulator::project(const amal::mat4 &matrix, const amal::vec3 &pivot, const amal::rect &viewport,
-                                  const amal::rect &bounds, const AxisManipulatorOptions &options)
+    bool axis_manipulator::project(const amal::mat4 &matrix, const amal::vec3 &pivot, const amal::rect &viewport,
+                                   const amal::rect &bounds, const axis_manipulator_options &options)
     {
-        _projection = Projection{matrix, pivot, viewport, bounds, options};
+        _projection = projection{matrix, pivot, viewport, bounds, options};
         return project_frame(*_projection);
     }
 
-    bool AxisManipulator::project_frame(const Projection &projection, bool visual_changed)
+    bool axis_manipulator::project_frame(const projection &projection, bool visual_changed)
     {
         const auto &[matrix, pivot, viewport, bounds, options] = projection;
         if (bounds.size.x <= 32.f || bounds.size.y <= 32.f) return false;
@@ -133,15 +134,15 @@ namespace auik::guizmo
         auto w = amal::max(amal::abs(clip.w), 1e-6f);
         amal::vec2 ndc{clip.x / w, clip.y / w};
         auto point = center + ndc * half;
-        Frame frame{};
+        frame frame{};
         frame.operation = options.operation;
         const f32 length = amal::length(options.view_direction);
-        if (frame.operation == Operation::rotate && length > 1e-6f)
+        if (frame.operation == operation::rotate && length > 1e-6f)
             frame.view_direction = options.view_direction / length;
-        frame.available = _create_flags & ManipulatorCreateFlagBits::all_axes;
+        frame.available = _create_flags & manipulator_create_flags::all_axes;
         if (!frame.available) return false;
         frame.enabled = options.enabled_axes & frame.available;
-        const bool rotating = frame.operation == Operation::rotate;
+        const bool rotating = frame.operation == operation::rotate;
         if (!rotating)
         {
             frame.reversed_handles = options.reversed_handles;
@@ -158,7 +159,7 @@ namespace auik::guizmo
         auto direction = point - edge_center;
         if (clip.w <= 0 || amal::abs(direction.x) > inset.x || amal::abs(direction.y) > inset.y)
         {
-            if (!(_create_flags & ManipulatorCreateFlagBits::out_of_bounds_marker)) return false;
+            if (!(_create_flags & manipulator_create_flags::out_of_bounds_marker)) return false;
             if (amal::length(direction) < 0.01f) direction = {0.f, -1.f};
             frame.edge_direction = amal::normalize(direction);
             point =
@@ -189,19 +190,19 @@ namespace auik::guizmo
                 if (need_vertical) yy += axis.y * axis.y;
                 if (rotating) xy += axis.x * axis.y;
             }
-            // The largest projected radius fits inside the view ring even away from the center.
+            // the largest projected radius fits inside the view ring even away from the center.
             const f32 norm_squared = rotating ? (xx + yy + amal::hypot(xx - yy, 2.f * xy)) * 0.5f : amal::max(xx, yy);
             _world_radius = reach / amal::max(amal::sqrt(norm_squared), 1e-6f);
             for (u32 remaining = projected_axes; remaining; remaining &= remaining - 1u)
             {
                 auto &axis = frame.axes[acul::countr_zero(remaining)];
                 axis *= _world_radius;
-                // Keep subpixel noise from invalidating the vertex stream during translation.
+                // keep subpixel noise from invalidating the vertex stream during translation.
                 axis.x = amal::round(axis.x * 64.f) / 64.f;
                 axis.y = amal::round(axis.y * 64.f) / 64.f;
             }
             if (_dragging && acul::has_single_bit(_drag_handle) &&
-                (_create_flags & ManipulatorCreateFlagBits::axis_guides))
+                (_create_flags & manipulator_create_flags::axis_guides))
             {
                 frame.guides = _drag_mask;
                 frame.guide_length = amal::length(bounds.size);
@@ -211,7 +212,7 @@ namespace auik::guizmo
         return true;
     }
 
-    u32 AxisManipulator::begin_drag(const amal::vec2 &screen, bool drag_background)
+    u32 axis_manipulator::begin_drag(const amal::vec2 &screen, bool drag_background)
     {
         if (_drag_mask) end_drag();
         const auto handle = hit_handle(screen);
@@ -221,7 +222,7 @@ namespace auik::guizmo
         if (!handle && drag_background && _frame.edge_direction == amal::vec2{})
         {
             hit = _frame.enabled;
-            if (_frame.operation == Operation::rotate)
+            if (_frame.operation == operation::rotate)
             {
                 f32 best = -1.f;
                 for (u32 i = 0; i < 3; ++i)
@@ -245,7 +246,7 @@ namespace auik::guizmo
         return hit;
     }
 
-    acul::array<amal::vec2, 2> AxisManipulator::rotation_axes(const Frame &frame, u32 handle)
+    acul::array<amal::vec2, 2> axis_manipulator::rotation_axes(const frame &frame, u32 handle)
     {
         if (handle == view_ring_handle)
         {
@@ -256,12 +257,12 @@ namespace auik::guizmo
         return {frame.axes[(axis + 1) % 3], frame.axes[(axis + 2) % 3]};
     }
 
-    bool AxisManipulator::drag_delta(const amal::vec2 &screen, amal::vec3 &result)
+    bool axis_manipulator::drag_delta(const amal::vec2 &screen, amal::vec3 &result)
     {
         return drag_delta(screen, result, false);
     }
 
-    bool AxisManipulator::drag_delta(const amal::vec2 &screen, amal::vec3 &result, bool snap_rotation)
+    bool axis_manipulator::drag_delta(const amal::vec2 &screen, amal::vec3 &result, bool snap_rotation)
     {
         if (!_drag_mask) return false;
         auto movement = screen - _start;
@@ -269,14 +270,14 @@ namespace auik::guizmo
         if (started)
         {
             _dragging = true;
-            if (_projection && _drag_frame.operation != Operation::rotate) project_frame(*_projection, true);
+            if (_projection && _drag_frame.operation != operation::rotate) project_frame(*_projection, true);
         }
         result = {};
         auto axes = _drag_frame.axes;
         u32 axis = acul::countr_zero(_drag_mask);
-        if (_drag_frame.operation == Operation::move)
+        if (_drag_frame.operation == operation::move)
         {
-            // Least-squares inverse of the allowed projected axes. One-dimensional
+            // least-squares inverse of the allowed projected axes. one-dimensional
             // projections (including an edge-on plane) use the visible direction.
             f32 xx = 0, xy = 0, yy = 0;
             for (u32 i = 0; i < 3; ++i)
@@ -296,7 +297,7 @@ namespace auik::guizmo
             for (u32 i = 0; i < 3; ++i)
                 if (_drag_mask & (1u << i)) result[i] = amal::dot(axes[i], inverse) * _drag_world_radius;
         }
-        else if (_drag_frame.operation == Operation::scale)
+        else if (_drag_frame.operation == operation::scale)
         {
             result = amal::vec3{1.f};
             auto direction = _start - _center;
@@ -347,17 +348,17 @@ namespace auik::guizmo
         return true;
     }
 
-    void AxisManipulator::set_hover(u32 handle)
+    void axis_manipulator::set_hover(u32 handle)
     {
         if (_drag_mask) handle = _drag_handle ? _drag_handle : _drag_mask;
         if (_hover == handle) return;
         _hover = handle;
         rebuild_cached_visuals();
-        if (is_attached() && is_visible()) redraw_external(_record.render_id != AUIK_INVALID_DRAW_DATA_ID);
+        if (attached() && visible()) redraw_external(_record.render_id != AUIK_INVALID_DRAW_DATA_ID);
         mark_host_refresh_request();
     }
 
-    void AxisManipulator::end_drag()
+    void axis_manipulator::end_drag()
     {
         _drag_mask = 0;
         _drag_handle = 0;
@@ -374,18 +375,18 @@ namespace auik::guizmo
         }
         if (acul::exchange(_hover, 0u) || was_dragging)
         {
-            if (auik::detail::get_context().dirty_flags & DirtyFlagBits::destroying) return;
+            if (auik::detail::get_context().dirty_flags & dirty_flags::destroying) return;
             if (restore_rotation) project_frame(*_projection, true);
             else
             {
                 rebuild_cached_visuals();
-                if (is_attached() && is_visible()) redraw_external(_record.render_id != AUIK_INVALID_DRAW_DATA_ID);
+                if (attached() && visible()) redraw_external(_record.render_id != AUIK_INVALID_DRAW_DATA_ID);
             }
             mark_host_refresh_request();
         }
     }
 
-    void AxisManipulator::place(const amal::vec2 &pivot, const Frame &frame, bool visual_changed)
+    void axis_manipulator::place(const amal::vec2 &pivot, const frame &frame, bool visual_changed)
     {
         const bool changed = (_hit_geometry.segments.empty() && _hit_geometry.faces.empty()) || !(_frame == frame);
         if (changed)
@@ -397,14 +398,14 @@ namespace auik::guizmo
         if (changed || visual_changed) rebuild_cached_visuals();
         else if (position() == pivot) return;
         set_position(pivot);
-        if (is_attached()) redraw_external(_record.render_id != AUIK_INVALID_DRAW_DATA_ID);
+        if (attached()) redraw_external(_record.render_id != AUIK_INVALID_DRAW_DATA_ID);
     }
 
-    void AxisManipulator::build_geometry(Geometry &geometry, u32 hover) const
+    void axis_manipulator::build_geometry(geometry &geometry, u32 hover) const
     {
         geometry.segments.clear();
         geometry.faces.clear();
-        auto line = [&](amal::vec2 a, amal::vec2 b, f32 width, Palette color, u32 mask) {
+        auto line = [&](amal::vec2 a, amal::vec2 b, f32 width, palette color, u32 mask) {
             if (width > 0.f && amal::length(b - a) > 0.001f) geometry.segments.push_back({a, b, width, color, mask});
         };
         const auto &appearance = _frame.appearance;
@@ -436,7 +437,7 @@ namespace auik::guizmo
                         (1.f - t) * ((1.f - t) * start + t * corner) + t * ((1.f - t) * corner + t * end);
                 }
             }
-            // Fade outside the contour without drawing a second layer over the translucent fill.
+            // fade outside the contour without drawing a second layer over the translucent fill.
             const auto outer = [&](size_t i) {
                 const auto p = contour[i];
                 const auto before = amal::normalize(perpendicular(contour[(i + count - 1) % count] - p));
@@ -456,12 +457,12 @@ namespace auik::guizmo
             }
             return;
         }
-        if (_frame.operation == Operation::rotate)
+        if (_frame.operation == operation::rotate)
         {
             constexpr f32 pi = amal::pi<f32>();
             constexpr f32 turn = 2.f * pi;
             constexpr int steps = 64;
-            auto ring = [&](u32 handle, Palette color, u32 fill, f32 width, f32 start, f32 sweep) {
+            auto ring = [&](u32 handle, palette color, u32 fill, f32 width, f32 start, f32 sweep) {
                 const auto [u, v] = rotation_axes(_frame, handle);
                 auto point = [&](f32 theta) { return u * amal::cos(theta) + v * amal::sin(theta); };
                 if (handle != view_ring_handle)
@@ -476,7 +477,7 @@ namespace auik::guizmo
                 }
                 if (_frame.rotation_handle != handle || amal::abs(_frame.rotation_sweep) < 1e-5f) return;
 
-                const Palette sector{fill, fill, fill};
+                const palette sector{fill, fill, fill};
                 const f32 begin = _frame.rotation_start, angle = _frame.rotation_sweep;
                 const int sector_steps = amal::max(1, static_cast<int>(amal::ceil(steps * amal::abs(angle) / turn)));
                 auto previous = point(begin);
@@ -501,7 +502,7 @@ namespace auik::guizmo
                 const bool full = _frame.rotation_handle == bit || a * a + b * b < 1e-6f;
                 const f32 width = hover == bit && (_frame.enabled & bit) ? appearance.hover_rotation_width
                                                                          : appearance.rotation_width;
-                // view_direction points from the camera to the pivot. Keep the arc facing the camera.
+                // view_direction points from the camera to the pivot. keep the arc facing the camera.
                 ring(bit, color, appearance.rotation_sector_colors[axis], width,
                      full ? 0.f : amal::atan2(b, a) + pi * 0.5f, full ? turn : pi);
             }
@@ -539,7 +540,7 @@ namespace auik::guizmo
                 if (axis_length > 4.f)
                 {
                     auto dir = amal::normalize(axis), n = perpendicular(dir);
-                    if (_frame.operation == Operation::move)
+                    if (_frame.operation == operation::move)
                     {
                         const auto size = axis_hovered ? appearance.hover_arrow_size : appearance.arrow_size;
                         const auto base = axis - dir * amal::min(size.y, axis_length);
@@ -562,7 +563,7 @@ namespace auik::guizmo
                     }
                 }
             }
-            // Offset plane handles leave the pivot and the axis tips accessible.
+            // offset plane handles leave the pivot and the axis tips accessible.
             const u32 plane = 7u ^ bit;
             if ((_frame.available & plane) != plane) continue;
             const auto u = oriented(j_axis), v = oriented(k_axis);
@@ -597,21 +598,21 @@ namespace auik::guizmo
         }
     }
 
-    bool AxisManipulator::has_view_ring() const
+    bool axis_manipulator::has_view_ring() const
     {
-        return _frame.operation == Operation::rotate && _frame.available == 7u &&
+        return _frame.operation == operation::rotate && _frame.available == 7u &&
                _frame.edge_direction == amal::vec2{} && _frame.appearance.view_ring_width > 0.f &&
                (!_frame.rotation_handle || _frame.rotation_handle == view_ring_handle);
     }
 
-    u32 AxisManipulator::pick(const amal::vec2 &screen) const
+    u32 axis_manipulator::pick(const amal::vec2 &screen) const
     {
         u32 hit = hit_handle(screen);
         if (hit == view_ring_handle) return _frame.enabled == 7u ? hit : 0u;
         return hit == edge_handle || (hit & _frame.enabled) != 0u ? hit : 0u;
     }
 
-    u32 AxisManipulator::hit_handle(const amal::vec2 &screen) const
+    u32 axis_manipulator::hit_handle(const amal::vec2 &screen) const
     {
         auto p = screen - position();
         auto side = [](amal::vec2 a, amal::vec2 b) { return a.x * b.y - a.y * b.x; };
@@ -621,7 +622,7 @@ namespace auik::guizmo
             auto a = side(face.b - face.a, p - face.a);
             auto b = side(face.c - face.b, p - face.b);
             auto c = side(face.a - face.c, p - face.c);
-            // Include the shared diagonal even when rounding gives opposite edge tests.
+            // include the shared diagonal even when rounding gives opposite edge tests.
             constexpr f32 tolerance = 0.001f;
             if (amal::min({a, b, c}) >= -tolerance || amal::max({a, b, c}) <= tolerance) return face.handle;
         }
@@ -655,18 +656,18 @@ namespace auik::guizmo
         return hit;
     }
 
-    void AxisManipulator::rebuild_cached_visuals()
+    void axis_manipulator::rebuild_cached_visuals()
     {
-        const auto depth = get_z_order();
-        // Keep picking on the normal geometry so changing size cannot toggle hover.
+        const auto depth = z_order();
+        // keep picking on the normal geometry so changing size cannot toggle hover.
         const auto &appearance = _frame.appearance;
         bool resize_handles = false;
         if (!_dragging && (_hover & _frame.enabled) != 0u)
         {
-            if (_frame.operation == Operation::rotate) resize_handles = appearance.hover_rotation_geometry;
+            if (_frame.operation == operation::rotate) resize_handles = appearance.hover_rotation_geometry;
             else
             {
-                const bool tip_resizes = _frame.operation == Operation::move ? appearance.hover_arrow_geometry
+                const bool tip_resizes = _frame.operation == operation::move ? appearance.hover_arrow_geometry
                                                                              : appearance.hover_scale_geometry;
                 resize_handles = appearance.hover_shaft_geometry || tip_resizes;
             }
@@ -681,7 +682,7 @@ namespace auik::guizmo
         const u32 ring_samples = auik::detail::stroke_sample_count(appearance.view_ring_outline_width);
         const bool show_view_ring = has_view_ring();
         const bool show_drag_pivot = _dragging && acul::has_single_bit(_drag_handle) &&
-                                     _frame.operation != Operation::rotate && _frame.edge_direction == amal::vec2{} &&
+                                     _frame.operation != operation::rotate && _frame.edge_direction == amal::vec2{} &&
                                      appearance.drag_pivot_diameter > 0.f;
         const size_t vertex_count = 3 * geometry.faces.size() + 8 * geometry.segments.size() +
                                     (show_drag_pivot ? 1u + 2u * disk_segments : 0u) +
@@ -695,7 +696,7 @@ namespace auik::guizmo
         const u32 mask = _dragging ? _drag_mask : (_hover & (enabled_handles | edge_handle));
         const bool dim_peers = (mask & (7u | view_ring_handle)) != 0u && mask != 7u;
         const u32 dimmed_alpha = _dragging ? appearance.dimmed_alpha : appearance.hover_dimmed_alpha;
-        const auto tint = [&](Palette color, u32 handle) {
+        const auto tint = [&](palette color, u32 handle) {
             const bool axis_selected = acul::has_single_bit(handle) && (mask & handle) != 0u;
             const bool handle_selected = handle != 0u && handle == active_handle && (handle & mask) != 0u;
             if (!axis_selected && !handle_selected)
@@ -707,7 +708,7 @@ namespace auik::guizmo
             if (_dragging) return color.active;
             return color.hover;
         };
-        // Emit guides first so the solid handles cover them at the same widget depth.
+        // emit guides first so the solid handles cover them at the same widget depth.
         for (const auto &s : geometry.segments)
             if (!s.handle) append_segment(_vertices, _indices, s.a, s.b, s.width, depth, s.color.normal, clip_id());
         for (const auto &face : geometry.faces)
@@ -740,7 +741,7 @@ namespace auik::guizmo
                 outline = (outline & 0x00ffffffu) |
                           ((((outline >> 24u) * (appearance.locked_alpha >> 24u) + 127u) / 255u) << 24u);
             }
-            auik::detail::StrokeSample samples[8];
+            auik::detail::stroke_sample samples[8];
             auik::detail::fill_stroke_samples(samples, half_width * 2.f, color, outline_width, outline);
             const u32 first = static_cast<u32>(_vertices.size());
             for (u32 i = 0; i < ring_segments; ++i)
