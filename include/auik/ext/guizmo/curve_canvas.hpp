@@ -33,8 +33,8 @@ namespace auik::guizmo
 
         class grid *grid() const { return _grid; }
         class curve *curve() const { return _curve; }
-        AUIK_EXT_GUIZMO_EXPORT control_curve *control_curve() const;
-        rubber_band *rubber_band() const { return _rubber_band; }
+        AUIK_EXT_GUIZMO_EXPORT class control_curve *control_curve() const;
+        class rubber_band *rubber_band() const { return _rubber_band; }
         curve_canvas_flags canvas_flags() const { return _canvas_flags; }
         bool rubber_band_enabled() const { return _canvas_flags & curve_canvas_flags::rubber_band; }
         AUIK_EXT_GUIZMO_EXPORT void set_rubber_band_enabled(bool enabled);

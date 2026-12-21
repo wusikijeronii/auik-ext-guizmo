@@ -33,7 +33,7 @@ namespace auik::guizmo
         f32 flatten_tolerance() const { return _flatten_tolerance; }
         u32 style_tag() const { return _style.tag_id; }
         u32 line_style_tag() const { return _line_style.tag_id; }
-        model_binding *model_binding() const { return _model_binding; }
+        struct model_binding *model_binding() const { return _model_binding; }
         bool bounds_hit_enabled() const { return _bounds_hit_enabled; }
         AUIK_EXT_GUIZMO_EXPORT amal::vec2 map_to_screen(const amal::vec2 &point) const;
         AUIK_EXT_GUIZMO_EXPORT amal::vec2 map_to_curve(const amal::vec2 &point) const;

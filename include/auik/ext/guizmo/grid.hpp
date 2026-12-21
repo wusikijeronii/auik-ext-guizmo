@@ -50,7 +50,7 @@ namespace auik::guizmo
         AUIK_EXT_GUIZMO_EXPORT amal::vec2 scaled_unit_size() const;
         f32 min_scale() const { return _min_scale; }
         f32 max_scale() const { return _max_scale; }
-        model_binding *model_binding() const { return _model_binding; }
+        struct model_binding *model_binding() const { return _model_binding; }
         u32 style_tag() const { return _style.tag_id; }
         u32 line_style_tag() const { return _line_style.tag_id; }
         AUIK_EXT_GUIZMO_EXPORT const acul::vector<f32> &label_values(amal::axis axis) const;

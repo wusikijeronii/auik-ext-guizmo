@@ -15,7 +15,7 @@ namespace auik::guizmo
 
     struct axis_manipulator_options
     {
-        operation operation = operation::move;
+        enum operation operation = operation::move;
         // disabled axes remain visible. the creation flags control which axes exist.
         manipulator_create_flags enabled_axes = manipulator_create_flags::all_axes;
         manipulator_create_flags reversed_handles = manipulator_create_flags::none;
@@ -34,7 +34,7 @@ namespace auik::guizmo
         bool drag_delta(const amal::vec2 &screen, amal::vec3 &result);
         bool drag_delta(const amal::vec2 &screen, amal::vec3 &result, bool snap_rotation);
         void end_drag();
-        operation operation() const { return _frame.operation; }
+        enum operation operation() const { return _frame.operation; }
         // returns the available handle, including both bits for a plane, or edge_handle.
         // begin_drag returns only the axes the drag can change.
         static constexpr u32 edge_handle = 8;
@@ -99,7 +99,7 @@ namespace auik::guizmo
             u32 available = 7u;
             u32 enabled = 7u;
             u32 reversed_handles = 0u;
-            appearance appearance;
+            struct appearance appearance;
             u32 guides = 0;
             amal::vec3 view_direction{};
             f32 guide_length = 0;
