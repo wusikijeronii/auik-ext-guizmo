@@ -22,6 +22,14 @@ Drag a point along a chosen axis to edit a value. An optional line connects the 
 
 [<img src="./screenshots/control-manipulator.png" alt="Control gizmo" width="350"/>](./screenshots/control-manipulator.png)
 
+### Spotlight
+
+Add image buttons to a circular toolbar. Spotlight spaces the buttons evenly around the ring. Each button can run a command, toggle a setting, or adjust a value as you drag around the ring.
+
+### Reference Images
+
+Select, move, scale, and rotate images individually or as a group. The widget handles hit testing, draws selection outlines and provides a bounds quads to render in a custom pass.
+
 ## Building
 Auik is distributed as a CMake project and is intended to be integrated as a submodule.
 

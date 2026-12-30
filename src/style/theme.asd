@@ -18,7 +18,7 @@ guizmo-grid-label:
     margin: 4px
     size: (fit, fit)
     color: (255, 255, 255, 0.65)
-    font-size: 9pt
+    font-size: @text-size
 
 guizmo-grid-label-background:
     bg-color: (31, 31, 31)
